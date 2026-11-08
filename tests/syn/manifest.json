@@ -1,0 +1,390 @@
+{
+ "synthetic": [
+  {
+   "name": "I4",
+   "tpl": "syn_I4.tpl",
+   "rgba": "syn_I4.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 0,
+   "tex_bytes": 512,
+   "tpl_bytes": 576,
+   "clut": null,
+   "pal": null
+  },
+  {
+   "name": "I8",
+   "tpl": "syn_I8.tpl",
+   "rgba": "syn_I8.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 1,
+   "tex_bytes": 1024,
+   "tpl_bytes": 1088,
+   "clut": null,
+   "pal": null
+  },
+  {
+   "name": "IA4",
+   "tpl": "syn_IA4.tpl",
+   "rgba": "syn_IA4.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 2,
+   "tex_bytes": 1024,
+   "tpl_bytes": 1088,
+   "clut": null,
+   "pal": null
+  },
+  {
+   "name": "IA8",
+   "tpl": "syn_IA8.tpl",
+   "rgba": "syn_IA8.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 3,
+   "tex_bytes": 2048,
+   "tpl_bytes": 2112,
+   "clut": null,
+   "pal": null
+  },
+  {
+   "name": "RGB565",
+   "tpl": "syn_RGB565.tpl",
+   "rgba": "syn_RGB565.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 4,
+   "tex_bytes": 2048,
+   "tpl_bytes": 2112,
+   "clut": null,
+   "pal": null
+  },
+  {
+   "name": "RGB5A3",
+   "tpl": "syn_RGB5A3.tpl",
+   "rgba": "syn_RGB5A3.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 5,
+   "tex_bytes": 2048,
+   "tpl_bytes": 2112,
+   "clut": null,
+   "pal": null
+  },
+  {
+   "name": "RGBA8",
+   "tpl": "syn_RGBA8.tpl",
+   "rgba": "syn_RGBA8.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 6,
+   "tex_bytes": 4096,
+   "tpl_bytes": 4160,
+   "clut": null,
+   "pal": null
+  },
+  {
+   "name": "CMPR",
+   "tpl": "syn_CMPR.tpl",
+   "rgba": "syn_CMPR.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 14,
+   "tex_bytes": 512,
+   "tpl_bytes": 576,
+   "clut": null,
+   "pal": null
+  },
+  {
+   "name": "C4",
+   "tpl": "syn_C4.tpl",
+   "rgba": "syn_C4.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 8,
+   "tex_bytes": 512,
+   "tpl_bytes": 640,
+   "clut": 1,
+   "pal": 16
+  },
+  {
+   "name": "C8",
+   "tpl": "syn_C8.tpl",
+   "rgba": "syn_C8.rgba",
+   "w": 32,
+   "h": 32,
+   "fmt": 9,
+   "tex_bytes": 1024,
+   "tpl_bytes": 1632,
+   "clut": 2,
+   "pal": 256
+  },
+  {
+   "name": "C14X2",
+   "tpl": "syn_C14X2.tpl",
+   "rgba": "syn_C14X2.rgba",
+   "w": 16,
+   "h": 16,
+   "fmt": 10,
+   "tex_bytes": 512,
+   "tpl_bytes": 33376,
+   "clut": 0,
+   "pal": 16384
+  }
+ ],
+ "real": [
+  {
+   "file": "pl00.drs",
+   "entry": 1,
+   "tex": 0,
+   "fmt": 14,
+   "w": 256,
+   "h": 128,
+   "md5": "c19494fcc0fd425f6e699738bd8291db"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 1,
+   "tex": 1,
+   "fmt": 3,
+   "w": 128,
+   "h": 64,
+   "md5": "668c79097b104cf1e627851f86b73885"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 1,
+   "tex": 2,
+   "fmt": 14,
+   "w": 128,
+   "h": 128,
+   "md5": "90f5c38897b90a9fa06113f546ee0ae0"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 1,
+   "tex": 3,
+   "fmt": 14,
+   "w": 256,
+   "h": 256,
+   "md5": "d2510c56ac393e21b69c84aeb473ac14"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 1,
+   "tex": 4,
+   "fmt": 3,
+   "w": 128,
+   "h": 128,
+   "md5": "0264ce3506318a58ec1eae8b3aa62b28"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 1,
+   "tex": 5,
+   "fmt": 14,
+   "w": 128,
+   "h": 128,
+   "md5": "de6c6eb6ab6eb38490ac843355211db8"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 1,
+   "tex": 6,
+   "fmt": 3,
+   "w": 64,
+   "h": 64,
+   "md5": "1c2c9f6abd43c5347263420799f2ff12"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 1,
+   "tex": 7,
+   "fmt": 14,
+   "w": 128,
+   "h": 256,
+   "md5": "28216b0d0f1808d8b281408c61b57c3d"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 3,
+   "tex": 0,
+   "fmt": 14,
+   "w": 64,
+   "h": 128,
+   "md5": "d10b8dd93759e6bed93b4f0f34b93c2d"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 3,
+   "tex": 1,
+   "fmt": 0,
+   "w": 64,
+   "h": 128,
+   "md5": "9f69972d315a815c4c9adaac975c734a"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 3,
+   "tex": 2,
+   "fmt": 14,
+   "w": 64,
+   "h": 128,
+   "md5": "843a6ba25f842613cebf2926f0d8e842"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 3,
+   "tex": 3,
+   "fmt": 0,
+   "w": 64,
+   "h": 128,
+   "md5": "9f69972d315a815c4c9adaac975c734a"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 3,
+   "tex": 4,
+   "fmt": 14,
+   "w": 256,
+   "h": 128,
+   "md5": "3800e93d1930f2029b74b5ae77cd155d"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 11,
+   "tex": 0,
+   "fmt": 14,
+   "w": 32,
+   "h": 16,
+   "md5": "7b89964e09a4bb2bf9db3079ad82971f"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 11,
+   "tex": 1,
+   "fmt": 0,
+   "w": 32,
+   "h": 16,
+   "md5": "1d202a12f4cbad7f9f73eb922bb5ed12"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 13,
+   "tex": 0,
+   "fmt": 14,
+   "w": 128,
+   "h": 64,
+   "md5": "d15adbfaeba076c4f7289ef6959623d3"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 13,
+   "tex": 1,
+   "fmt": 3,
+   "w": 64,
+   "h": 32,
+   "md5": "4614d01c16a34b8814fffca7e30a974b"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 103,
+   "tex": 0,
+   "fmt": 14,
+   "w": 128,
+   "h": 64,
+   "md5": "9d87baa3d7b248d7812b957315741a3d"
+  },
+  {
+   "file": "pl00.drs",
+   "entry": 105,
+   "tex": 0,
+   "fmt": 14,
+   "w": 128,
+   "h": 64,
+   "md5": "6741288a429493e53bd0426ae1be319e"
+  },
+  {
+   "file": "em10.drs",
+   "entry": 159,
+   "tex": 0,
+   "fmt": 14,
+   "w": 128,
+   "h": 32,
+   "md5": "52a9af91ef28c15fdc24ca9e21135d41"
+  },
+  {
+   "file": "em10.drs",
+   "entry": 257,
+   "tex": 0,
+   "fmt": 14,
+   "w": 128,
+   "h": 128,
+   "md5": "7fadf93398865206af0ca822b4a5b996"
+  },
+  {
+   "file": "em10.drs",
+   "entry": 259,
+   "tex": 0,
+   "fmt": 14,
+   "w": 256,
+   "h": 256,
+   "md5": "c448aa0ec7df359c79c1f8417a2f28ee"
+  },
+  {
+   "file": "em10.drs",
+   "entry": 352,
+   "tex": 0,
+   "fmt": 14,
+   "w": 128,
+   "h": 256,
+   "md5": "c1c8ba6422b22be857ef1cae59d8dd84"
+  },
+  {
+   "file": "em10.drs",
+   "entry": 393,
+   "tex": 0,
+   "fmt": 14,
+   "w": 64,
+   "h": 64,
+   "md5": "d2cea5b0a39b9c8a4ce0457c6d03c56c"
+  },
+  {
+   "file": "em10.drs",
+   "entry": 393,
+   "tex": 1,
+   "fmt": 14,
+   "w": 64,
+   "h": 64,
+   "md5": "f2dde062a4958f6404a48bddfb396b19"
+  },
+  {
+   "file": "em10.drs",
+   "entry": 441,
+   "tex": 0,
+   "fmt": 14,
+   "w": 256,
+   "h": 256,
+   "md5": "4d672aa4c94105345d76dba055d32284"
+  },
+  {
+   "file": "em10.drs",
+   "entry": 441,
+   "tex": 1,
+   "fmt": 14,
+   "w": 256,
+   "h": 256,
+   "md5": "9e8b1772ffdee49808fbc3772c2c32e8"
+  },
+  {
+   "file": "em10.drs",
+   "entry": 441,
+   "tex": 2,
+   "fmt": 14,
+   "w": 256,
+   "h": 256,
+   "md5": "210a6cb9e32159552451fd71b3f1e585"
+  }
+ ]
+}
