@@ -14,6 +14,8 @@ port of a structure the game itself uses, not a guess from a hex editor.
 > subsystems are still approximations or unfinished — see [Status](#status) and
 > [docs/roadmap.md](docs/roadmap.md) before you rely on any of it.
 
+<img width="1440" height="860" alt="Godot 4.7.2 editor with a room and an event loaded from the author's own copy of the game. Resident Evil 4 (2005) assets (© Capcom Co., Ltd.) This screenshot is not covered by the CC0 dedication." src="https://github.com/user-attachments/assets/6121c9c0-a160-4e6a-8019-c3a926b5fa2e" />
+
 ---
 
 ## Table of contents
@@ -506,6 +508,10 @@ person — and assume the other side has a file open that you do not.
 
 If you publish a fork: keep the game data out of it, keep this notice, and make clear that the
 importer is an independent tool that reads files you own.
+
+### Screenshots
+
+Images in this README show geometry, textures and characters from Resident Evil 4 (© Capcom Co., Ltd.), loaded from a private copy of the game for illustration only. No game assets are distributed in this repository. **The screenshots are excluded from the CC0 1.0 dedication** that covers the source code and documentation here.
 
 ---
 
