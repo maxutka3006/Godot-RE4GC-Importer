@@ -61,6 +61,31 @@ The last frame of a cut and the first frame of the next are neighbours on one tr
 Godot interpolates across the seam and at 60 fps shows one or two frames of a pose the game never
 draws. `split_cuts` makes every cut its own animation counting from 0 s, and no span crosses a seam.
 
+### `hold_cuts`
+
+`split_cuts` has a cheaper sibling for a scene that keeps the whole event on one timeline. The cuts do
+not touch: the last key of one shot and the first key of the next sit one frame apart, and the
+timeline draws a straight line through that frame. In r120s00 cut 0 leaves the car at `x = +30` while
+cut 1 opens with it at `x = -87`, so the frame between the shots shows a place the game never draws —
+117 m of road in a thirtieth of a second.
+
+On by default, `hold_cuts` repeats the previous cut's last sample 2 ms before every seam:
+
+```
+t = 19.0000   off: car -19.97    on: car +30.57
+t = 19.0199   off: car -86.95    on: car -86.95
+```
+
+Two details it took to get right:
+
+- **2 ms, not a hair.** A key 0.1 ms before the next one is close enough for Godot to merge the pair,
+  and the merge keeps the *new* cut's key and drops the hold — the car then slides from the old shot
+  into the second frame of the new one.
+- **The model's place is a typed track.** `Characters/<name>:position` is `TYPE_POSITION_3D` (1), not
+  `TYPE_VALUE` (0). A pass that only looked at value tracks held the camera and the bones and left
+  every character gliding across the seam.
+
+
 ## Characters
 
 A character is a `ModelData` BIN plus a motion:
@@ -73,6 +98,15 @@ A character is a `ModelData` BIN plus a motion:
 `Re4Character.build()` returns `{ok, error, root, skeleton, player, bones, tracks, surfaces}`.
 
 The placement of each character comes from the event's `Pos` packets, not from the room.
+
+### Part motion
+
+A part bone is created without a rest pose, so its transform is the joint's absolute placement and
+the motion track has to write absolute values. `add_motion` wrote each sample as a delta from the
+first frame, which collapsed every joint driven by the `4/5…4/14` records into the skeleton origin.
+On the r120 police car those records are the four wheels and the rear door: they gathered in one
+heap in the middle of the body while the rest of the model looked right. `animation()` has always
+written absolute values; `add_motion` now does the same.
 
 ### Face morphs
 
@@ -114,6 +148,28 @@ filter chain.
 
 The event's wav goes in as an **Audio Playback Track** of the `cuts` animation, keyed at `0.0` — the
 game starts the sound together with the first cut, not separately.
+
+## Fade
+
+The `.evd` carries no fade whatsoever: in the game the room script runs it (`FadeSetW` in
+`r120.cpp` — `FadeSetW(2, 0, 0, 0)` on the first frame, `FadeSetW(0x80000002, 60, 0, 0)` at frame
+120, `FadeSetW(2, 60, 0, 0)` on the cut that leaves the car), and the importer never runs SCD. So
+the timings are typed into the import dialog, and all four options are **off by default**: the
+importer cannot tell an event that fades from one that does not.
+
+With `fade_in` on, the import adds a `CanvasLayer`/`Fade` holding a full-rect
+`ColorRect`/`FadeRect` and one value track, `Fade/FadeRect:color:a`, on the same `cuts` animation
+as the cameras: alpha 1 from 0 to `fade_in_start`, then linear to 0 over `fade_time`. `fade_out`
+writes 0 → 1 over the last `fade_time` of the event. With both off there is no node and no track —
+that is the case an import made with the defaults shows, and it is not a missing feature.
+
+| event | `fade_in` | `fade_in_start` | `fade_time` | `fade_out` |
+| --- | --- | --- | --- | --- |
+| r120s00 | on | 4.0 (frame 120 at 29.97) | 2.0 (60 frames) | off |
+| r120s01 | on | 0.0 | 5.005 (150 frames) | off |
+
+The 29.97 timeline means 60 frames is 2.002 s and 150 is 5.005 s; the spins take seconds, so the
+frame count has to be divided by hand.
 
 ## Checklist for comparing a cut against the game
 

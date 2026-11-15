@@ -232,6 +232,11 @@ func _fov_out(v: float) -> float:
 
 ## The whole event as one Animation: the cuts laid back to back, in the order the packets start
 ## them, with a marker per cut so you can see the seams in the editor.
+## Off means the tracks interpolate straight from the last key of one cut to the first key of the
+## next, which is what a timeline with holes does by itself.
+var hold_cuts := true
+
+
 func cut_animation(ev: Dictionary, chars: Array = [], filters: Array = []) -> Animation:
 	var a := Animation.new()
 	var total: int = ev.total_frames
@@ -275,8 +280,57 @@ func cut_animation(ev: Dictionary, chars: Array = [], filters: Array = []) -> An
 			_put_cut_motion(a, ch, tr, ci, int(c.start), int(c.frames), 0.0)
 			_put_cut_shape(a, ch, tr, ci, int(c.start), int(c.frames), 0.0)
 		ci += 1
+	if hold_cuts:
+		var seams: Array = []
+		for c in ev.cuts:
+			if int(c.start) > 0:
+				seams.append(float(c.start) / fps)
+		_hold_gaps(a, seams)
 	_hide_before_first_key(a, tracks)
 	return a
+
+
+## Cuts do not touch: the last key of one cut and the first key of the next sit one frame apart, and
+## the timeline draws a straight line through that frame — r120s00 cut 0 ends with the car at x = +30
+## and cut 1 opens at x = -87, so the frame between them shows a pose the game never draws. A key a
+## hair before each seam, carrying the previous cut's last sample, holds the pose up to the cut and
+## leaves the jump inside the seam itself, where the game switches shot outright. `seams` is the
+## event time of every cut after the first.
+func _hold_gaps(a: Animation, seams: Array) -> void:
+	if seams.is_empty():
+		return
+	# 2 ms, not a hair: a key 0.1 ms before the next one is close enough for Godot to merge the two,
+	# and the merge eats the new cut's first key instead of the hold (the car then slides from the old
+	# shot straight into the second frame of the new one). 2 ms is a twelfth of a frame at 60 fps.
+	var eps := 0.002
+	for tk in a.get_track_count():
+		# the model's own place is a typed track (TYPE_POSITION_3D), the camera and the bones are
+		# plain value tracks: both carry a Vector3 key, so the hold applies to either
+		var ty: int = a.track_get_type(tk)
+		if ty != Animation.TYPE_VALUE and ty != Animation.TYPE_POSITION_3D \
+				and ty != Animation.TYPE_ROTATION_3D and ty != Animation.TYPE_SCALE_3D:
+			continue
+		var n: int = a.track_get_key_count(tk)
+		if n < 2:
+			continue
+		var holds: Array = []
+		var k := 0
+		var has_prev := false
+		var prev_v = null
+		for s in seams:
+			var ts := float(s)
+			while k < n and a.track_get_key_time(tk, k) < ts:
+				prev_v = a.track_get_key_value(tk, k)
+				has_prev = true
+				k += 1
+			if not has_prev or k >= n:
+				continue          # the track ends inside this cut: _hold_tracks owns that case
+			var t_prev: float = a.track_get_key_time(tk, k - 1)
+			if ts - t_prev <= eps:
+				continue
+			holds.append([ts - eps, prev_v])
+		for h in holds:
+			a.track_insert_key(tk, float(h[0]), h[1])
 
 
 ## Track bookkeeping per character, so every cut of the event adds keys to the same tracks.
@@ -315,6 +369,14 @@ func _put_cut_motion(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: 
 	var t_cut: float = rel_base
 	var mots: Array = ch.get("mots", [])
 	var attached := int(ch.get("attach_part", -1)) >= 0
+	# The player's gear rides on the skeleton as its own models: obm3000a-f sit on attach parts
+	# 11-17 and are the holster, the knife and the handgun. The game owns them through cPlWep
+	# (pl_wep.cpp: weaponLoad/weaponRelease), and a player without a weapon shows none of them —
+	# every cut of r120s00 rendered Leon holding a pistol the scene does not give him.
+	# No cut callback turns these on: they stay off for the whole event, not per cut.
+	if String(ch.get("node", "")).get_file().begins_with("obm3000"):
+		_vis_key(a, ch, tr, t_cut, false)
+		return 0
 	if attached:
 		var rule: Array = CUT_CALLBACK_VISIBLE.get(String(ch.get("name", "")), [])
 		if not rule.is_empty():
@@ -355,7 +417,10 @@ func _put_cut_motion(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: 
 	# A motion can be shorter than its own cut (r100s03 cut 1: 44 frames of motion in a 45-frame
 	# cut). Without a key on the cut's last frame the tracks glide into the next cut's first key and
 	# the model slides a quarter of a metre in a single frame at the seam: hold the last sample.
-	_hold_tracks(a, tr, [float(g0 + gframes - 1) / fps - t_base])
+	# That key is what the hold_cuts option switches: off, the track keeps its hole and Godot draws
+	# a straight line through it - the 117 m jump the option exists to prevent.
+	if hold_cuts:
+		_hold_tracks(a, tr, [float(g0 + gframes - 1) / fps - t_base])
 	return made
 
 
@@ -704,6 +769,7 @@ func build_characters(path: String, opts: Dictionary = {}) -> Dictionary:
 	# {model name: {"pos": Vector3 in mm, "rot": Vector3 in degrees}} — the room script's own
 	# placement for models the event itself leaves at the origin.
 	var anchors: Dictionary = opts.get("anchors", {})
+	hold_cuts = bool(opts.get("hold_cuts", true))
 	var rigs: Array = []
 	# one parsed motion per bin name: a cut names a file for one model only, but the same name can
 	# come back in a later cut, and parsing a .fcv twice costs more than holding it
@@ -1216,6 +1282,9 @@ func build_event_scene(path: String, opts: Dictionary = {}) -> Dictionary:
 				var at: int = ca.add_track(Animation.TYPE_AUDIO)
 				ca.track_set_path(at, root.get_path_to(aplayer))
 				ca.audio_track_insert_key(at, 0.0, snd, 0.0, 0.0)
+	# the fade and the window mirror sit on the same "cuts" animation as the cameras and the sound
+	_build_fade(root, lib.get_animation(start_anim), ev, opts)
+	_build_texrender(root, lib.get_animation(start_anim), ev, opts)
 	player.add_animation_library("", lib)
 	if split and not order.is_empty():
 		# the cuts have to follow each other, and an AnimationPlayer does not do that by itself:
@@ -1233,3 +1302,110 @@ func build_event_scene(path: String, opts: Dictionary = {}) -> Dictionary:
 			"character_models": int(chars.get("models", 0)),
 			"skipped": chars.get("skipped", []),
 			"placed": chars.get("placed", [])}}
+
+
+# ---------------------------------------------------------------- fade and window mirror
+
+## Full-screen fade. game/fade.cpp keeps four colour slots and draws them over everything; FadeSetW
+## (no, time, ...) takes slot `no`, and its high bit says which way it goes: with the bit set the
+## slot runs black->clear (fade in), without it clear->black (fade out), over `time` frames. r120
+## drives this from the room script (r120.cpp: FadeSetW(2, 0, 0, 0) on the first frame,
+## FadeSetW(0x80000002, 60, 0, 0) at frame 120, FadeSetW(2, 60, 0, 0) on the cut that leaves the
+## car), so the .evd carries nothing about it and the import has to be told.
+func _build_fade(root: Node3D, a: Animation, ev: Dictionary, opts: Dictionary) -> void:
+	var fade_in := bool(opts.get("fade_in", false))
+	var fade_out := bool(opts.get("fade_out", false))
+	if a == null or not (fade_in or fade_out):
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "Fade"
+	layer.layer = 100
+	root.add_child(layer)
+	var rect := ColorRect.new()
+	rect.name = "FadeRect"
+	rect.color = Color(0.0, 0.0, 0.0, 1.0 if fade_in else 0.0)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(rect)
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var total := float(ev.total_frames) / fps
+	var hold := clampf(float(opts.get("fade_in_start", 0.0)), 0.0, maxf(0.0, total))
+	var dur := clampf(float(opts.get("fade_time", 1.0)), 0.02, maxf(0.02, total))
+	var tr := a.add_track(Animation.TYPE_VALUE)
+	a.track_set_path(tr, String(root.get_path_to(rect)) + ":color:a")
+	a.track_set_interpolation_type(tr, Animation.INTERPOLATION_LINEAR)
+	if fade_in:
+		a.track_insert_key(tr, 0.0, 1.0)
+		a.track_insert_key(tr, hold, 1.0)
+		a.track_insert_key(tr, hold + dur, 0.0)
+	else:
+		a.track_insert_key(tr, 0.0, 0.0)
+	if fade_out:
+		a.track_insert_key(tr, maxf(hold + dur, total - dur), 0.0)
+		a.track_insert_key(tr, total, 1.0)
+
+
+## The car window of r120. The game mirrors nothing geometrically: TexRenderInit() makes an EFB
+## copy (r120.cpp:54, 0x100 texels, wrap 1), the models registered with TexRenderModAddOt are drawn
+## into it (r120.cpp:574, the driver pl0010), CopyTexRenderMgr() stores the finished frame, and
+## MirrorDraw2() reprojects that picture onto the glass through a camera-space texture matrix, so
+## the glass ends up showing what the camera already sees at that very spot -- a screen-space
+## sample, which is what the shader takes. EvtTexRenderCamTrans (r120.cpp:560) switches it on for
+## obm3010f in cuts 0, 2 and 6 only, hence the optional per-cut track.
+func _build_texrender(root: Node3D, a: Animation, ev: Dictionary, opts: Dictionary) -> void:
+	if a == null or not bool(opts.get("texrender", false)):
+		return
+	var model := String(opts.get("texrender_model", "obm3010f"))
+	var node := _find_named(root, model)
+	if node == null:
+		errors.append("texrender: no model named '%s'" % model)
+		return
+	var sh: Shader = load("res://re4/TexRenderMirror.gdshader")
+	if sh == null:
+		errors.append("texrender: TexRenderMirror.gdshader did not load")
+		return
+	var blend := float(opts.get("texrender_blend", 0.4))
+	var meshes: Array = []
+	_gather_meshes(node, meshes)
+	if meshes.is_empty():
+		errors.append("texrender: '%s' has no MeshInstance3D" % model)
+		return
+	for mi in meshes:
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		sm.set_shader_parameter("blend_amount", blend)
+		sm.set_shader_parameter("mirror", 1.0)
+		mi.material_override = sm
+	var raw := String(opts.get("texrender_cuts", ""))
+	if raw.is_empty():
+		return
+	var on := {}
+	for p in raw.split(",", false):
+		on[int(String(p).strip_edges())] = true
+	for mi in meshes:
+		var tr := a.add_track(Animation.TYPE_VALUE)
+		a.track_set_path(tr, String(root.get_path_to(mi)) + ":material_override:shader_parameter/mirror")
+		a.track_set_interpolation_type(tr, Animation.INTERPOLATION_NEAREST)
+		var t := 0.0
+		for i in ev.cuts.size():
+			var dur := float(int(ev.cuts[i].get("frames", 0))) / fps
+			var v := 1.0 if on.has(i) else 0.0
+			a.track_insert_key(tr, t, v)
+			a.track_insert_key(tr, maxf(t, t + dur - 0.001), v)
+			t += dur
+
+
+static func _find_named(n: Node, nm: String) -> Node:
+	if String(n.name) == nm:
+		return n
+	for c in n.get_children():
+		var r := _find_named(c, nm)
+		if r != null:
+			return r
+	return null
+
+
+static func _gather_meshes(n: Node, out: Array) -> void:
+	if n is MeshInstance3D:
+		out.append(n)
+	for c in n.get_children():
+		_gather_meshes(c, out)

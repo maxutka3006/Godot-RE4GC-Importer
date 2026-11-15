@@ -195,6 +195,7 @@ is the short version.
 | --- | --- | --- |
 | `camera` | on | camera and cuts |
 | `split_cuts` | off | one animation per cut; otherwise `cuts` interpolates across the seams and at 60 fps shows a frame the game never draws |
+| `hold_cuts` | on | repeat the previous cut's last sample 2 ms before each seam: the pose holds up to the cut and the jump lands inside the seam, where the game switches shot outright |
 | `characters` | on | bodies, motions, placement |
 | `morphs` / `hair` / `coat` | on | face morphs, hair and jacket-tail simulation (CPU) |
 | `holster` | off | `testHolsterSetLeon` returns unless `pl_costume == 1`, and the story cutscenes play Leon in the jacket |
@@ -204,6 +205,10 @@ is the short version.
 | `filters` | off | depth of field from the cut's own light environment |
 | `lit_fallback` | on | use the room LIT when the event's `.lit` is missing |
 | `sound` | on | the event's wav as an audio track of `cuts`, keyed at 0.0 |
+| `fade_in` | off | black overlay that clears over `fade_time`: the `.evd` has no fade, the room script drives it (`FadeSetW`), so the times are typed in — r120s00 wants `4` and `2`, r120s01 `0` and `5.005` |
+| `fade_in_start` | 0 | seconds of black before the ramp starts |
+| `fade_time` | 1 | ramp length in seconds, both ways |
+| `fade_out` | off | black over the last `fade_time` of the event |
 | `fov_gc` | off | console framing: `fov × 0.752`, the 16:9 band of the 4:3 frame, no black bars |
 | `fps` | `29.97` | timeline rate |
 | `unit` | `0.001` | millimetres → metres |
@@ -349,8 +354,8 @@ Honest accounting, because a WIP badge means nothing without it.
   are simplified.
 - **Depth of field** from the cut's light environment is a `CameraAttributesPractical`, not the
   game's filter chain.
-- **Hair physics** is parameter-matched by eye against the game; gravity is exposed as a knob
-  because the default does not suit every shot.
+- **Hair and jacket-tail physics** are parameter-matched by eye against the game; gravity is
+  exposed as a knob because the default does not suit every shot.
 - **Ground.** r101 has no block art for its terrain, so the ground comes from SAT; the transition
   between the SAT ground and the room's own floor geometry is visible in places.
 - **Performance.** Rooms build in seconds, but a full event with characters and room can take a
@@ -360,7 +365,13 @@ Honest accounting, because a WIP badge means nothing without it.
 
 - GUI/HUD **scenes** (only the textures are exported), inventory, menus, text rendering in-game.
 - ESF/EFF effects, particle systems, the item and enemy AI.
-- The alternate costumes; holster strap is present but off by default.
+- The alternate costumes. The jacket Leon wears in the story cutscenes is the default costume and is
+  imported; its tails are simulated, and that simulation is what still needs work. The holster strap
+  is present but off by default.
+- The car window's mirror pass (`TexRenderMirror.gdshader`, option `texrender`): the shader and the
+  per-cut switch are in place, but the models the game draws into the reflection copy are not
+  resolved, so the glass samples only the screen it already covers, and no frame has been matched
+  against the game.
 - Retail (non-debug) builds; Wii and later ports.
 - MRAM/ARAM residency as a live simulation — the importer builds a static set instead.
 - Room scripts (SCD) are not executed; they are only used to pick the alternate room state.

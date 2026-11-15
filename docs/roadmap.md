@@ -38,6 +38,13 @@ Soft shadow cards and `material_shadow` polys are drawn with a transparency pass
 console's own order (blended after the scenery, depth test on, depth write off). `SCISSOR` is applied
 only when the poly header's flag bit 4 is set — never by inspecting the texture.
 
+**Window mirror (WIP).** `TexRenderMirror.gdshader` reproduces the `TexRender` pass: the game copies
+the frame, draws the registered models into the copy and reprojects it onto the glass with
+`C_MTXLightPerspective` / texgen `0x1E`, which is the screen position the shader samples as
+`SCREEN_UV`. `mirror` follows the cuts that call `EvtTexRenderCamTrans` — r120: 0, 2 and 6. It is not
+finished: the models the game registers with `TexRenderModAddOt` (r120: `pl0010`) are not resolved, so
+the copy holds only what the camera already sees, and no frame has been matched against the game yet.
+
 **Check.** A frame with and without the shadow cards, measured; then the same frame against the game.
 
 ## 4. Ground
@@ -56,10 +63,12 @@ game's chain is more than that.
 
 ## 6. Character detail
 
-- hair and coat are parameter-matched by eye; `hair_gravity` is a knob because one value does not
-  suit every shot;
-- holster strap is present but off (the costume check);
-- the alternate costumes are not implemented.
+- hair and jacket-tail physics are parameter-matched by eye; `hair_gravity` is a knob because one
+  value does not suit every shot;
+- holster strap is present but off: `testHolsterSetLeon` returns unless `pl_costume == 1`, and the
+  story cutscenes play Leon in the jacket, which is the default costume;
+- the alternate costumes are not implemented; the jacket is imported and its tails are simulated,
+  and that simulation is the part that still needs work.
 
 ## 7. Streaming as a simulation
 

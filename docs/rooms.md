@@ -106,6 +106,21 @@ comes from header field `14`, and the reference from field `20`. Do not pick `SC
 the texture: the debug art has soft, mostly transparent textures that are drawn with blending, not
 cut out.
 
+**A flat alpha is a veil, not a cut-out.** When every texel of the alpha channel holds one value
+below 1, there is nothing to cut away and nothing opaque to keep, so an alpha scissor passes every
+pixel and the surface becomes a solid slab. Such a material is blended instead —
+`TRANSPARENCY_ALPHA` with depth write off, so it tints what lies behind it. The six panes of the
+r120 police car are a 16×8 tile at exactly 0.60; scissored, they were opaque boards and the whole
+cabin was invisible behind them.
+
+**Two coats on one pane.** That car puts a second, bright sheet on the same five panes: the grime
+of `s32`–`s47`, 128×128 at 0.60 and luma 0.55, over the dark tint at luma 0.22–0.32. Composed they
+reach 1 − 0.4² = 0.84 and the bright one wins the tone. On frame 575 of `r120s00` the left third of
+the shot measured 99.5/106.1/111.9 against the console capture's 71.0/67.1/59.3. So a bright veil
+on a model that also carries glass stays in the mesh and draws nothing: `is_bright_veil()` is the
+test, and `attach_mesh()` gives that surface an invisible material — the surface stays put, because
+part and surface indices address the same arrays.
+
 ## Dedupe
 
 r100 stacks block pieces on themselves. `dedupe_overlap` drops a piece whose footprint covers more

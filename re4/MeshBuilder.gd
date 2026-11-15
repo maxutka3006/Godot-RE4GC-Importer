@@ -387,10 +387,11 @@ static func census(mesh: Dictionary) -> Dictionary:
 	return c
 
 
-static func _corner(v: PackedInt32Array, i: int) -> int:
-	# one key per distinct (pos, nrm, clr, tex) corner: 16 bits for the arrays that address
-	# vertices and normals, 12 for the colour and texcoord arrays (checked in parse)
-	return (v[i * 4] << 40) | (v[i * 4 + 1] << 24) | (v[i * 4 + 2] << 12) | v[i * 4 + 3]
+static func _corner(v: PackedInt32Array, i: int) -> Vector4i:
+	# one key per distinct (pos, nrm, clr, tex) corner. Fixed-width fields do not fit here: obm1a00
+	# addresses texcoord 7103, which overflows a 12-bit field and spills into the colour bits, and
+	# the whole cabin came out smeared across its atlas because of it. A vector key has no width.
+	return Vector4i(v[i * 4], v[i * 4 + 1], v[i * 4 + 2], v[i * 4 + 3])
 
 
 static func position(mesh: Dictionary, i: int) -> Vector3:
@@ -423,15 +424,15 @@ static func surface_arrays(mesh: Dictionary, part_index: int, bones: bool = fals
 	var clr: PackedInt32Array = mesh.clr
 	for tri in triangles(part):
 		for corner in tri:
-			var key: int = corner
+			var key: Vector4i = corner
 			var at: int = seen.get(key, -1)
 			if at < 0:
 				at = verts.size()
 				seen[key] = at
-				var v: int = corner >> 40
-				var n: int = (corner >> 24) & 0xFFFF
-				var c: int = (corner >> 12) & 0xFFF
-				var t: int = corner & 0xFFF
+				var v: int = key.x
+				var n: int = key.y
+				var c: int = key.z
+				var t: int = key.w
 				verts.append(position(mesh, v))
 				vids.append(v)
 				norms.append(normal(mesh, n))
@@ -635,8 +636,12 @@ static func to_array_mesh(mesh: Dictionary, opts: Dictionary = {}) -> ArrayMesh:
 			var ai := int(s.get("alpha_tex", -1))
 			if ai >= 0 and ai < texs.size():
 				at = texs[ai]
+			# A part that also names a specular sheet is the glass of a car window, and the game draws
+			# it after the grime layer that shares its depth, so the tint lands on top of the dirt
+			# instead of under it (r120: glass s26-s31/s48-s57 against grime s32-s47).
+			var pri: int = 2 if int(s.get("spec_tex", 255)) != 255 else 1
 			mat = material_for(texs[s.tex_id], s.flags, int(opts.get("cull", CULL_BACK_MODE)), at,
-					opts.get("albedo", Color.WHITE), int(s.get("alpha_ref", 0)))
+					opts.get("albedo", Color.WHITE), int(s.get("alpha_ref", 0)), pri)
 			# The stubbed palette slots hold a flat black image, and that is the baked ground shadow of
 			# UPDATE-M30.md: blended over the floor after the scenery, depth test, no depth write. Drawn
 			# with the ordinary material it is an opaque slab and swallows half the room.
@@ -704,7 +709,8 @@ static func alpha_masked(tex: Texture2D, alpha_tex: Texture2D) -> Texture2D:
 ## alpha texture (model.h:65), and the model's own cull mode, which is not double sided by default.
 ## Vertex colours carry the GX lighting, so the material itself is flat: no specular, no metal.
 static func material_for(tex: Texture2D, part_flags: int = 0, cull_mode: int = CULL_BACK_MODE,
-		alpha_tex: Texture2D = null, albedo: Color = Color.WHITE, alpha_ref: int = 0) -> StandardMaterial3D:
+		alpha_tex: Texture2D = null, albedo: Color = Color.WHITE, alpha_ref: int = 0,
+		priority: int = 1) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = alpha_masked(tex, alpha_tex) if alpha_tex != null else tex
 	# scroll.h cSmxWork.MaterialColor -> cModelInfo::color: the object tints the texture, it does not
@@ -729,7 +735,12 @@ static func material_for(tex: Texture2D, part_flags: int = 0, cull_mode: int = C
 	# trans.cpp::alphaSetup runs wherever the part asks for it through its own reference, not only
 	# where the header also names an alpha texture: a part with ref 0x40 and no mask was drawn fully
 	# opaque, so its cut edges came out hard.
-	if part_flags & 0x04 or alpha_tex != null or alpha_ref > 0:
+	# A flag that asks for a cut-out still has nothing to cut when the texture carries no transparent
+	# texel at all: its alpha is then a veil over the surface, not a silhouette. Scissored at ref 0
+	# it passes every pixel - which is what filled the r120 frame with solid slabs and hid the cabin
+	# behind the car windows. Blended, it tints instead.
+	var veil: bool = _alpha_tint(m.albedo_texture)
+	if (part_flags & 0x04 or alpha_tex != null or alpha_ref > 0) and not veil:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		# trans.cpp::alphaSetup compares GREATER/ref, and at 8-bit alpha that is strictly alpha > ref,
 		# so the cut keeps everything above ref/255. The old 0.5 was a guess and ate the soft parts
@@ -741,6 +752,19 @@ static func material_for(tex: Texture2D, part_flags: int = 0, cull_mode: int = C
 		m.alpha_scissor_threshold = clampf(ref + 1.0 / 255.0, 0.0, 1.0)
 		# a cut-out has to write depth, else leaves and railings sort in front of each other
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	elif veil:
+		# A texture whose alpha is one constant value below one is a veil, not a silhouette: there is
+		# nothing to cut away and nothing fully opaque to keep. The game blends such a surface, and the
+		# 16x8 tile at 0.60 here is a car window at 60% opacity. Left opaque it is the solid slab that
+		# hid the whole cabin, and scissored at 0.5 it passed every pixel anyway.
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.render_priority = priority
+		# The GameCube runs these coats through its TEV chain - texture x vertex colour, no ambient
+		# term. Shaded by StandardMaterial3D, the ambient 0.65 and the directional light lift the
+		# mottled 128x128 sheet from a dark grime into pale milk: mean rgb 98/103/106 against the
+		# game's 72/69/62 on the same crop. Unshaded keeps the texture as the game leaves it.
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	elif _alpha_varies(tex):
 		# A soft alpha ramp without a cut-out flag: the baked ground shadow of UPDATE-M30.md, a dark
 		# blob on a transparent field. Opaque it is the black sheet over the floor - the alpha 0.29
@@ -748,7 +772,7 @@ static func material_for(tex: Texture2D, part_flags: int = 0, cull_mode: int = C
 		# write, so it tints the floor instead of replacing it.
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		m.render_priority = 1
+		m.render_priority = priority
 	return m
 
 
@@ -816,6 +840,89 @@ static func _alpha_varies(tex: Texture2D) -> bool:
 	var v: bool = (hi - lo) > 0.02
 	_vary_cache[key] = v
 	return v
+
+
+## True when the alpha of a texture is one flat veil: nothing fully transparent to cut away and
+## nothing fully opaque to keep. Such a texture can never be a cut-out mask - a silhouette needs
+## holes - and the constant value is the surface's own opacity, which the game blends. The six panes
+## of the r120 car are exactly this: a 16x8 tile at 0.60 everywhere.
+static var _tint_cache := {}
+
+
+static func _alpha_tint(tex: Texture2D) -> bool:
+	if tex == null:
+		return false
+	var key: int = tex.get_instance_id()
+	if _tint_cache.has(key):
+		return bool(_tint_cache[key])
+	var tint := false
+	var img: Image = tex.get_image()
+	if img != null:
+		# a TPL texture arrives VRAM compressed, and both detect_alpha and get_pixel want plain
+		# RGBA8: on a compressed image detect_alpha answers ALPHA_NONE and every pane reads opaque
+		img = img.duplicate()
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		if img.detect_alpha() != Image.ALPHA_NONE:
+			var step: int = maxi(1, img.get_width() / 32)
+			var lo := 1.0
+			var hi := 0.0
+			for y in range(0, img.get_height(), step):
+				for x in range(0, img.get_width(), step):
+					var a: float = img.get_pixel(x, y).a
+					lo = minf(lo, a)
+					hi = maxf(hi, a)
+			tint = lo > 0.01 and hi < 0.99
+	_tint_cache[key] = tint
+	return tint
+
+
+## A veil whose texels are bright. The r120 car carries two coats on the same pane: a dark tint
+## (16x8, luma 0.22-0.32) and a light grime sheet (128x128, luma 0.55), each at 0.60. Blended one
+## over the other they reach 1 - 0.4^2 = 0.84, and the bright sheet wins the tone: measured against
+## the console frame the left third of that shot goes from 71 to 103, which is the milky window.
+static var _luma_cache := {}
+
+
+static func is_bright_veil(tex: Texture2D, alpha_tex: Texture2D = null) -> bool:
+	if tex == null:
+		return false
+	var src: Texture2D = alpha_masked(tex, alpha_tex) if alpha_tex != null else tex
+	if not _alpha_tint(src):
+		return false
+	var key: int = src.get_instance_id()
+	if _luma_cache.has(key):
+		return bool(_luma_cache[key])
+	var bright := false
+	var img: Image = src.get_image()
+	if img != null:
+		img = img.duplicate()
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		var step: int = maxi(1, img.get_width() / 32)
+		var sum := 0.0
+		var n := 0
+		for y in range(0, img.get_height(), step):
+			for x in range(0, img.get_width(), step):
+				var c: Color = img.get_pixel(x, y)
+				sum += c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+				n += 1
+		bright = n > 0 and sum / n > 0.45
+	_luma_cache[key] = bright
+	return bright
+
+
+## A material that keeps a surface in the mesh but draws nothing: dropping a part outright would
+## shift every later surface index and with it the part-to-material and part-to-bone tables.
+static func invisible_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0, 0, 0, 0)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
 
 
 ## True when a surface lies flat on the floor, i.e. it can be one of the baked ground shadows whose

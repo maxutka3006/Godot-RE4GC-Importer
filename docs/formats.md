@@ -85,6 +85,12 @@ const FLAG_TEX_S16_CLR := 0x80000000  # s16 texcoords and a colour array (all di
 const FLAG_NRM_S8 := 0x20000000       # compressed normals, 1/64
 ```
 
+Corner indices are 16-bit fields and a vertex key must keep them that wide. `MeshBuilder` keys a
+corner by its `(pos, nrm, clr, tex)` quadruple; packing `clr` and `tex` into 12 bits each wrapped the
+index at 4096 and spilled its high bits into the colour field. `obm1a00` addresses texcoord 7103,
+and the car interior came out smeared across its atlas until the key became a `Vector4i`: no field
+has a width.
+
 ## BLK — streaming table
 
 `BLK` holds the block table, the area table, and a connect table:

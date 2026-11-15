@@ -77,7 +77,7 @@ static func build(stage: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	# the whole wood reads as black spikes. Flat black is reported (stats.empty_tex) and drawn as
 	# a neutral swatch so the geometry stays readable; "empty_grey": false keeps the raw bytes.
 	if bool(opts.get("empty_grey", true)):
-		room_pal = _substitute_empty(room_pal, stats)
+		room_pal = _substitute_empty(room_pal, stats, bool(opts.get("empty_alpha", false)))
 	var stub_ids: Array = stats.get("stub_ids", [])
 	var mesh_cache := {}
 	var tex_cache := {}
@@ -517,7 +517,20 @@ static func _smx_apply(mi: MeshInstance3D, ot: int, alpha_omit: bool, lit_mask: 
 		# A work the room never registered keeps cObj's default LightInfo, which selects every light;
 		# leaving the Godot default of layer 1 would make it lit by light 0 only.
 		mi.layers = 0xFFFFF
-	if mi.mesh == null or (ot == 0 and not alpha_omit):
+	if mi.mesh == null:
+		return
+	# A surface is blended when the SMX tint itself carries alpha below one: the game runs those
+	# through the TEV alpha output, and a Godot material left on TRANSPARENCY_DISABLED drops that
+	# alpha and draws the pane solid, which is what turned every window of the car into a slab.
+	# Depth stays tested but unwritten, or the glass would occlude the cabin behind it.
+	var blend := false
+	for si in mi.mesh.get_surface_count():
+		var s0: Material = mi.mesh.surface_get_material(si)
+		if s0 is BaseMaterial3D:
+			var b0: BaseMaterial3D = s0 as BaseMaterial3D
+			if b0.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and b0.albedo_color.a < 0.99:
+				blend = true
+	if ot == 0 and not alpha_omit and not blend:
 		return
 	for si in mi.mesh.get_surface_count():
 		var base: Material = mi.mesh.surface_get_material(si)
@@ -528,6 +541,10 @@ static func _smx_apply(mi: MeshInstance3D, ot: int, alpha_omit: bool, lit_mask: 
 			if alpha_omit:
 				m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				m2.alpha_scissor_threshold = 0.5
+			elif m2.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED \
+					and m2.albedo_color.a < 0.99:
+				m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m2.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 			mi.set_surface_override_material(si, m2)
 
 
@@ -805,8 +822,21 @@ static func _grey_tex() -> Texture2D:
 	return _grey
 
 
+## What an empty slot becomes when the option asks for see-through instead of grey: in r120 the
+## two empty palette entries are the police car's windows, and a neutral grey plate there reads as
+## a metal door. Whether the alpha is actually used is the material's decision, not this one's.
+static var _alpha: Texture2D = null
+
+static func _alpha_tex() -> Texture2D:
+	if _alpha == null:
+		var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		_alpha = ImageTexture.create_from_image(img)
+	return _alpha
+
+
 ## Replaces the filler entries of a palette with the neutral swatch and counts them.
-static func _substitute_empty(pal: Array, stats: Dictionary) -> Array:
+static func _substitute_empty(pal: Array, stats: Dictionary, transparent := false) -> Array:
 	var out: Array = []
 	var ids: Array = []
 	for i in pal.size():
@@ -814,7 +844,7 @@ static func _substitute_empty(pal: Array, stats: Dictionary) -> Array:
 		if _is_flat_black(t):
 			stats.empty_tex = int(stats.empty_tex) + 1
 			ids.append(i)
-			out.append(_grey_tex())
+			out.append(_alpha_tex() if transparent else _grey_tex())
 		else:
 			out.append(t)
 	# the indices stay reachable for the mesh builder: a part that points at one of them is the

@@ -141,12 +141,30 @@ static var use_holster := false
 static func attach_mesh(root: Node3D, skin: Skin, mesh: Dictionary, textures: Array,
 		node_name: String) -> MeshInstance3D:
 	var mats: Array = []
+	# A part that also names a specular sheet is the glass of a car window. On that model every pane
+	# shares its depth with a light grime sheet (r120: glass s26-s31/s48-s57, grime s32-s47), and the
+	# two 0.60 coats compose to 0.84 - the milky window of the first cut, 103 against the console
+	# frame's 71. There the glass is shown by the tint alone, so on a model that carries glass the
+	# bright veil stays in the mesh but draws nothing.
+	var has_glass := false
+	for p in mesh.get("parts", []):
+		if int((p as Dictionary).get("spec_tex", 255)) != 255:
+			has_glass = true
+			break
 	for i in mesh.get("parts", []).size():
 		var tex_id: int = int(mesh.parts[i].get("tex_id", -1))
 		var tex: Texture2D = textures[tex_id] if tex_id >= 0 and tex_id < textures.size() else null
 		var atex_id: int = int(mesh.parts[i].get("alpha_tex", -1))
 		var atex: Texture2D = textures[atex_id] if atex_id >= 0 and atex_id < textures.size() else null
-		mats.append(MB.material_for(tex, int(mesh.parts[i].get("flags", 0)), MB.CULL_BACK_MODE, atex))
+		var part: Dictionary = mesh.parts[i]
+		var is_glass: bool = int(part.get("spec_tex", 255)) != 255
+		if has_glass and not is_glass and MB.is_bright_veil(tex, atex):
+			mats.append(MB.invisible_material())
+			continue
+		# where both coats still reach a pane the tint is drawn last
+		var pri: int = 2 if is_glass else 1
+		mats.append(MB.material_for(tex, int(part.get("flags", 0)), MB.CULL_BACK_MODE, atex,
+				Color.WHITE, int(part.get("alpha_ref", 0)), pri))
 	# A model the game hangs on body parts (Leon's hands: two parts, attach 9/10 and 15/16) keeps
 	# its own weight palette: the fingers are blended across several bones there, and seating a
 	# whole part on one bone splayed them off the palm. Only a model without a palette at all is
@@ -296,10 +314,13 @@ static func add_motion(a: Animation, motion, prefix: String, f_first: int, f_las
 				a.track_set_path(t_pos, path_pos)
 				pos_tracks[part] = t_pos
 			var tp: int = int(pos_tracks[part])
-			var p0: Vector3 = motion.sample_vec(j, float(lo)) * MM
+			# Absolute, not a walk from the first frame: these bones are added without a rest, so a
+			# delta leaves every part where the skeleton origin is. The r120 car showed it plainly -
+			# its wheels and rear door are joints 4/5..4/14, and all four wheels landed in one heap
+			# in the middle of the model. `animation()` has always written the absolute value.
 			for f in range(lo, hi + 1):
 				a.track_insert_key(tp, t_at_first + float(f - lo) / fps,
-						motion.sample_vec(j, float(f)) * MM - p0)
+						motion.sample_vec(j, float(f)) * MM)
 		# kind 1 / 0x40 (root pos / root rot) are the model's own place in the event, not a bone
 		# offset: they go on the character node through add_root_motion(), the way gltf.py puts
 		# them on the model node (motion_export.py: world = RotMatrix(root_rot) * parts + root_pos)

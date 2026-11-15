@@ -309,6 +309,20 @@ func _ask_options() -> void:
 			# the event's own wav goes in as an Audio Playback Track of the "cuts" animation, its
 			# key at 0.0 — the game starts the sound together with the first cut, not separately
 			_add_check("sound", "Event sound (wav into the timeline)", true)
+			# r120 keeps no fade in the .evd: the room script drives it (FadeSetW in r120.cpp), so
+			# the times come from these rows rather than from the file. Black until 4 s and 2 s of
+			# ramp is what r120s00 does (frame 120 and 60 frames of fade at 30 fps).
+			_add_check("fade_in", "Fade in from black", false)
+			_add_spin("fade_in_start", " hold black until (s)", 0.0, 0.1, 0.0, 120.0)
+			_add_spin("fade_time", " fade length (s)", 1.0, 0.1, 0.05, 10.0)
+			_add_check("fade_out", "Fade out to black", false)
+			# the R120 window: TexRenderInit + MirrorDraw2 put a screen-space picture on obm3010f
+			# with the driver drawn into it. Switched on for cuts 0, 2 and 6 by r120.cpp:560.
+			_add_check("texrender", "Window mirror (TexRender, r120: obm3010f)", false)
+			# the cuts do not touch: one frame separates the last key of a shot from the first key of
+			# the next, and the timeline glides through it (r120s00: the car flies 117 m between
+			# cuts 0 and 1). On, the previous sample is repeated 2 ms before every seam.
+			_add_check("hold_cuts", "Hold pose across cut seams", true)
 			# the game projects at 4:3 (`camera.cpp:98`) and its fov track is the vertical angle of
 			# that frame, so on a 16:9 screen the plain value widens the view sideways; this keeps
 			# the height and shrinks the angle to the cinesco band (`cinesco.cpp:78`, rows 56..393
@@ -532,6 +546,19 @@ func _import_event(path: String, opts: Dictionary) -> void:
 			"lit_fallback": bool(opts.get("lit_fallback", true)),
 			"sound": bool(opts.get("sound", true)),
 			"split_cuts": bool(opts.get("split_cuts", false)),
+			# The event section of the dialog has its own rows, and this whitelist never carried
+			# them: the fade read false out of a dict that did not mention it, so ticking the box
+			# built nothing at all - no CanvasLayer, no track. The mirror and the seam hold were
+			# lost the same way, and only looked fine because their defaults happen to be on.
+			"fade_in": bool(opts.get("fade_in", false)),
+			"fade_in_start": float(opts.get("fade_in_start", 0.0)),
+			"fade_time": float(opts.get("fade_time", 1.0)),
+			"fade_out": bool(opts.get("fade_out", false)),
+			"texrender": bool(opts.get("texrender", false)),
+			"texrender_model": String(opts.get("texrender_model", "obm3010f")),
+			"texrender_blend": float(opts.get("texrender_blend", 0.4)),
+			"texrender_cuts": String(opts.get("texrender_cuts", "")),
+			"hold_cuts": bool(opts.get("hold_cuts", true)),
 			"fov_gc": bool(opts.get("fov_gc", false)),
 			"hair_gravity": float(opts.get("hair_gravity", 1.0)),
 			"holster": bool(opts.get("holster", false)),

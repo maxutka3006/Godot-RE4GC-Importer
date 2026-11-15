@@ -47,6 +47,7 @@ Why the defaults look the way they do:
 | --- | --- | --- |
 | `camera` | `true` | camera and cuts |
 | `split_cuts` | `false` | one animation per cut, no interpolation across seams |
+| `hold_cuts` | `true` | repeat the previous cut's last sample 2 ms before each seam, so no span glides between shots |
 | `characters` | `true` | bodies, motions, placement |
 | `morphs` | `true` | face morphs on the CPU |
 | `hair` | `true` | hair strands |
@@ -60,7 +61,15 @@ Why the defaults look the way they do:
 | `filters` | `false` | depth of field from the cut's light environment |
 | `lit_fallback` | `true` | use the room LIT when the event's `.lit` is missing |
 | `sound` | `true` | the event's wav as a track of `cuts`, keyed at `0.0` |
+| `fade_in` | `false` | full-screen black that clears over `fade_time`; the `.evd` carries no fade, the room script drives it |
+| `fade_in_start` | `0.0` | seconds of black held before the ramp |
+| `fade_time` | `1.0` | ramp length in seconds, used by both fade directions |
+| `fade_out` | `false` | clear to black over the last `fade_time` of the event |
 | `fov_gc` | `false` | `fov × 0.752`, the console's 16:9 band of a 4:3 frame |
+| `texrender` | `false` | the car window's mirror pass (`TexRenderMirror.gdshader`), WIP — see `roadmap.md` §3 |
+| `texrender_model` | `obm3010f` | model whose surfaces take the shader |
+| `texrender_blend` | `0.4` | `MirrorDraw2`'s `invisibleFactor` for this glass |
+| `texrender_cuts` | — | cuts whose `mirror` is on; r120: `0,2,6` |
 | `fps` | `29.97` | timeline rate — a wrong value stretches every cut |
 | `unit` | `0.001` | millimetres → metres |
 
