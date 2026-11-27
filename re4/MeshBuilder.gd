@@ -750,14 +750,24 @@ static func material_for(tex: Texture2D, part_flags: int = 0, cull_mode: int = C
 	# behind the car windows. Blended, it tints instead.
 	var veil: bool = _alpha_tint(m.albedo_texture)
 	var cut: bool = part_flags & 0x04 or alpha_tex != null or alpha_ref > 0
-	if cut and not veil and _alpha_gradient(m.albedo_texture):
+	# A part that carries its own alpha mask has a silhouette the game scissor-cuts and writes depth
+	# for; `alpha_masked()` has already baked that mask into the albedo, so the soft edge is there and
+	# the scissor keeps it. Blending such a part is what turned Leon's hair into flat sheets floating
+	# over each other in r201s00: with no depth write, every card sorted against every other one and
+	# the edges showed as ribbons. Only a cut-out that has no mask of its own - a card whose albedo
+	# alpha is the drawing itself, like the lash card - blends.
+	var soft_card: bool = cut and not veil and alpha_tex == null and _alpha_gradient(m.albedo_texture)
+	if soft_card:
 		# A cut-out painted with a soft brush: the lash card of ev0001 is 93 clear, 119 half
 		# transparent and 44 solid texels out of 256 samples, so a scissor at ref 0 keeps every
-		# half-transparent one and the silhouette comes out as stepped black combs. The game both
-		# tests and blends; Godot's scissor can only test, so the card blends, which restores the
-		# thin strokes the texture actually holds.
+		# half-transparent one and the silhouette comes out as stepped black combs.
+		# GX runs the alpha test and the blend in one pass: pixels below ref are thrown away, the
+		# rest blend and still write depth. Godot has no such mode, and the two extremes both
+		# fail - a scissor keeps every soft texel solid (hair reads as slabs), a blend with depth
+		# off sorts the cards by draw order (the fringe lies across the face). Blending with the
+		# depth kept is the closest single pass, and it is what the hair needs.
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 		m.render_priority = priority
 	elif cut and not veil:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -768,7 +778,12 @@ static func material_for(tex: Texture2D, part_flags: int = 0, cull_mode: int = C
 		var ref: float = float(alpha_ref) / 255.0
 		if alpha_ref >= 255:
 			ref = 0.0
-		m.alpha_scissor_threshold = clampf(ref + 1.0 / 255.0, 0.0, 1.0)
+		# A part with its own mask has a silhouette the game cuts, and a blend cannot sort the
+		# cards against each other: the outermost one takes the depth and everything behind it
+		# blends into a smooth cap, which is the helmet the hair reads as. Cut at half the ramp
+		# when the part asks for any ink at all: the disc's mask is 4-bit, here it is an 8-bit
+		# bilinear ramp, and the literal 1/255 keeps every soft texel of it solid.
+		m.alpha_scissor_threshold = clampf(0.5 if alpha_ref == 0 else ref + 1.0 / 255.0, 0.0, 1.0)
 		# a cut-out has to write depth, else leaves and railings sort in front of each other
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	elif veil:

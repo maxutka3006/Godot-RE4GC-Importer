@@ -49,6 +49,9 @@ func _enter_tree() -> void:
 	# The built-in dialog walks the filesystem itself and returns exactly the path it shows.
 	_dlg.use_native_dialog = false
 	_dlg.file_selected.connect(_on_file_selected)
+	# a folder entry gets `dir_selected` and never `file_selected`: without this line every menu
+	# item that takes a folder closed on nothing at all
+	_dlg.dir_selected.connect(_on_dir_selected)
 	EditorInterface.get_base_control().add_child(_dlg)
 
 	_opts = AcceptDialog.new()
@@ -165,12 +168,30 @@ func _open_dialog(mode: String, filters: PackedStringArray) -> void:
 	_mode = mode
 	# the interface set is picked as a folder, everything else as a file: the mode has to be set
 	# before the dialog opens, and reset after, or the next import asks for a directory
-	_dlg.file_mode = FileDialog.FILE_MODE_OPEN_DIR if mode in ["tool_ss", "tool_soundbank", "tool_doors", "tool_midi", "tool_screens"] else FileDialog.FILE_MODE_OPEN_FILE
+	_dlg.file_mode = FileDialog.FILE_MODE_OPEN_DIR if _is_folder_mode(mode) else FileDialog.FILE_MODE_OPEN_FILE
 	_dlg.filters = filters
 	_dlg.popup_centered_ratio(0.6)
 
 
+## The entries that take a folder rather than a file. Godot's FileDialog reports a chosen
+## directory through `dir_selected` only — `file_selected` never fires in FILE_MODE_OPEN_DIR,
+## checked on 4.7.2 — so the two signals get different handlers and each owns half the menu.
+const FOLDER_MODES := ["tool_ss", "tool_soundbank", "tool_doors", "tool_midi", "tool_screens"]
+
+
+func _is_folder_mode(mode: String) -> bool:
+	return mode in FOLDER_MODES
+
+
+func _on_dir_selected(path: String) -> void:
+	_path = path
+	if _mode.begins_with("tool_") and _is_folder_mode(_mode):
+		_run_tool(_mode.trim_prefix("tool_"))
+
+
 func _on_file_selected(path: String) -> void:
+	if _is_folder_mode(_mode):
+		return
 	_path = path
 	if _mode.begins_with("tool_"):
 		_run_tool(_mode.trim_prefix("tool_"))
