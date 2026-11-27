@@ -38,6 +38,7 @@ func _tex_stats(t: Texture2D) -> Array:
 		var d: PackedByteArray = im.get_data()
 		var px: int = im.get_width() * im.get_height()
 		if px > 0 and d.size() >= px * 4:
+			@warning_ignore("integer_division")
 			var step: int = maxi(1, px / 4096)
 			var sr := 0
 			var sg := 0
@@ -65,6 +66,7 @@ func _tris(m: Mesh) -> int:
 	for s in m.get_surface_count():
 		var arr: Array = m.surface_get_arrays(s)
 		if arr[0] != null:
+			@warning_ignore("integer_division")
 			t += int((arr[0] as PackedVector3Array).size() / 3)
 	return t
 
@@ -99,6 +101,7 @@ func _run() -> void:
 			if cols.size() > 0:
 				var s := 0.0
 				var lo := 1.0
+				@warning_ignore("integer_division")
 				var step: int = maxi(1, cols.size() / 256)
 				var n := 0
 				var i := 0

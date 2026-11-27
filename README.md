@@ -50,9 +50,12 @@ plugin is enabled:
 | `RE4: Import room (.das)…` | `St1/r100.das` | `res://imported/r100_room.tscn` — the room as `Node3D` → `Block00…Block04` → one `MeshInstance3D` per placement record |
 | `RE4: Import event (.evd)…` | `Evd/r100s03.evd` | `res://imported/r100s03_cuts.tscn` — an `AnimationPlayer` with one animation per cut, the animated `Camera3D`, the characters with their motions, optional room attached |
 | `RE4: Import model (.drs / .bin)…` | `em/pl00.drs` | `res://imported/pl00_model.tscn` — one BIN out of the archive, rigged and textured |
-| `RE4: Import sound (.capdsp / .sbb / .snd)…` | `Snd/*.sbb` | `.wav` files under `res://audio/re4/<bank>/` |
+| `RE4: Import sound (.capdsp / .sbb)…` | `Snd/*.sbb` | `.wav` files under `res://audio/re4/<bank>/` |
+| `RE4: Import sound banks (a folder with .hed)…` | `bgm/bio4str.hed` + `bio4bgm.sbb` | `.wav` per stream under `res://audio/re4/bgm/`; the .hed holds the headers and the bank the samples (see [docs/sound.md](docs/sound.md)) |
+| `RE4: Import screen sounds (a folder with .snd)…` | the `ss/` tree | `.wav` per record of every `title.snd` under `res://audio/re4/ui/` (see [docs/sound.md](docs/sound.md)) |
 | `RE4: Import GUI/HUD textures (.das / .dat)…` | `core.das`, `SS/…/title.dat` | PNG + TPL resources |
-| `RE4: Import message font (.fnt)…` | `.fnt` | AngelCode BMFont + atlas, importable by Godot's font importer |
+| `RE4: Import GUI textures (ss folder)…` | the whole `ss/` tree | PNG per interface texture, one subfolder per archive under `res://imported/ss_tex/` (see [docs/ss.md](docs/ss.md)) |
+| `RE4: Import message font (.fnt)…` | `.fnt` | AngelCode BMFont + atlas; a `*_p` font also answers ASCII, so a plain `Label` can type (see [docs/formats.md](docs/formats.md)) |
 | `RE4: Import TPL textures (.tpl)…` | `.tpl` | PNG per palette entry |
 | `RE4: Import bitmap font (.tpl)…` | `.tpl` | a bitmap font cut into 8×16 cells |
 
@@ -480,6 +483,8 @@ person — and assume the other side has a file open that you do not.
 | [docs/architecture.md](docs/architecture.md) | module map, data flow, what each script owns |
 | [docs/formats.md](docs/formats.md) | binary layouts with offsets: DAS, BLK, SMD, SMX, EVD, BIN, TPL, SND |
 | [docs/rooms.md](docs/rooms.md) | rooms, blocks, trigger areas, dedupe, SAT ground, bridge variants |
+| [docs/ss.md](docs/ss.md) | the interface set: item icons, chapter cards, the case and the message boxes |
+| [docs/sound.md](docs/sound.md) | sound: a stream, and the `.hed` index with the bank it points into |
 | [docs/events.md](docs/events.md) | events, cuts, cameras, characters, hair, coat, sound |
 | [docs/options.md](docs/options.md) | every option, its default and why |
 | [docs/testing.md](docs/testing.md) | running probes and renders, comparing against the game |

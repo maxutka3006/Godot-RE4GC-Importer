@@ -25,6 +25,7 @@ func _initialize() -> void:
 		var base: int = tbl + P.be_u32(data, tbl)
 		var tpl: Dictionary = TP.parse(data.slice(base, data.size()))
 		var texs: Array = tpl.get("textures", [])
+		@warning_ignore("integer_division")
 		var rows: int = (texs.size() + COLS - 1) / COLS
 		print("SHEET texs=%d rows=%d" % [texs.size(), rows])
 		var sheet := Image.create(COLS * CELL, rows * (CELL + 12), false, Image.FORMAT_RGBA8)
@@ -41,7 +42,9 @@ func _initialize() -> void:
 			var nw: int = maxi(1, int(img.get_width() * s))
 			var nh: int = maxi(1, int(img.get_height() * s))
 			img.resize(nw, nh, Image.INTERPOLATE_BILINEAR)
+			@warning_ignore("integer_division")
 			var x: int = (i % COLS) * CELL + (CELL - nw) / 2
+			@warning_ignore("integer_division")
 			var y: int = (i / COLS) * (CELL + 12) + (CELL - nh) / 2
 			sheet.blit_rect(img, Rect2i(0, 0, nw, nh), Vector2i(x, y))
 			i += 1

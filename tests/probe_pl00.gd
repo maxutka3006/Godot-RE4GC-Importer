@@ -27,6 +27,7 @@ func _initialize() -> void:
 		for p in (m.parts as Array).size():
 			var t: int = int(m.parts[p].get("tex_id", -1))
 			uk[t] = int(uk.get(t, 0)) + 1
+		@warning_ignore("integer_division")
 		print("entry %2d parts=%2d vtx=%4d texs=%d x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % [
 				i, (m.parts as Array).size(), (m.vtx as PackedInt32Array).size() / 4, texs.size(),
 				lo.x, hi.x, lo.y, hi.y, lo.z, hi.z])

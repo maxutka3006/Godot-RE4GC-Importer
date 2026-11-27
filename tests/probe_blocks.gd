@@ -33,6 +33,7 @@ func _run() -> void:
 			if a.size() <= Mesh.ARRAY_INDEX or a[Mesh.ARRAY_INDEX] == null:
 				continue
 			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			@warning_ignore("integer_division")
 			var n: int = idx.size() / 3
 			tris += n
 			var rid := m.get_rid()

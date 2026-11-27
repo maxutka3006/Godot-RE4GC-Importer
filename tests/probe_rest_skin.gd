@@ -15,7 +15,7 @@ func _initialize() -> void:
 	_run()
 
 
-func _shot(world: Node3D, cam: Camera3D, name: String) -> void:
+func _shot(_world: Node3D, _cam: Camera3D, name: String) -> void:
 	await process_frame
 	await process_frame
 	var img: Image = get_root().get_viewport().get_texture().get_image()

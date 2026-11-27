@@ -37,6 +37,7 @@ func _initialize() -> void:
 				# cheap content hash so two same-size textures stay apart
 				var h := 0
 				var d: PackedByteArray = img.get_data()
+				@warning_ignore("integer_division")
 				var step: int = max(1, d.size() / 512)
 				var i := 0
 				while i < d.size():
@@ -47,6 +48,7 @@ func _initialize() -> void:
 					continue
 				seen[key] = true
 				img.save_png(OUT + "t%03d.png" % idx)
+				@warning_ignore("integer_division")
 				var c := img.get_pixel(img.get_width() / 2, img.get_height() / 2)
 				print("T %03d %dx%d first=%s mid=(%.2f,%.2f,%.2f)" % [idx, img.get_width(), img.get_height(), mi.name, c.r, c.g, c.b])
 				idx += 1

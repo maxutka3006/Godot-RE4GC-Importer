@@ -55,6 +55,7 @@ func _go() -> void:
 			var a: Vector2 = uvs[idx[t]] * 512.0
 			var b: Vector2 = uvs[idx[t + 1]] * 512.0
 			var c: Vector2 = uvs[idx[t + 2]] * 512.0
+			@warning_ignore("integer_division")
 			var col: Color = cols[(t / 3) % cols.size()]
 			_line(img, a, b, col)
 			_line(img, b, c, col)
@@ -65,5 +66,6 @@ func _go() -> void:
 		for uv in uvs:
 			if uv.y > 0.99:
 				bot += 1
+		@warning_ignore("integer_division")
 		print("W s%d tris=%d uvs=%d at_v1=%d" % [si, idx.size() / 3, uvs.size(), bot])
 	quit()

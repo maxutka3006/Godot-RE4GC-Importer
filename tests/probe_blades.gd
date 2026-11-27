@@ -26,6 +26,7 @@ func _tris(m: Mesh) -> int:
 	for s in m.get_surface_count():
 		var arr: Array = m.surface_get_arrays(s)
 		if arr[0] != null:
+			@warning_ignore("integer_division")
 			t += int((arr[0] as PackedVector3Array).size() / 3)
 	return t
 

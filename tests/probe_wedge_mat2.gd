@@ -23,7 +23,9 @@ func _mean(tex: Texture2D) -> float:
 		img.decompress()
 	var s := 0.0
 	var n := 0
+	@warning_ignore("integer_division")
 	for y in range(0, img.get_height(), maxi(1, img.get_height() / 8)):
+		@warning_ignore("integer_division")
 		for x in range(0, img.get_width(), maxi(1, img.get_width() / 8)):
 			s += img.get_pixel(x, y).v
 			n += 1

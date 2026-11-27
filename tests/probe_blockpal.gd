@@ -32,6 +32,7 @@ func _initialize() -> void:
 				if img == null:
 					continue
 				sizes.append("%dx%d" % [img.get_width(), img.get_height()])
+				@warning_ignore("integer_division")
 				var c0: Color = img.get_pixel(img.get_width() / 2, img.get_height() / 2)
 				colors.append("%.2f" % ((c0.r + c0.g + c0.b) / 3.0))
 				if c0.r < 0.01 and c0.g < 0.01 and c0.b < 0.01:

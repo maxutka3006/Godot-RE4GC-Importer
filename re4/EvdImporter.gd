@@ -182,7 +182,7 @@ func _cam_pose(m, f: int, t: float) -> Dictionary:
 
 ## One Animation for one camera motion: position, quaternion and fov, baked per frame through the
 ## game's own hermite evaluator (so no interpolation surprises: the game samples per frame too).
-func camera_animation(m, anim_name: String, t0: float = 0.0) -> Animation:
+func camera_animation(m, _anim_name: String, t0: float = 0.0) -> Animation:
 	var a := Animation.new()
 	a.length = t0 + float(m.max_frame) / fps if m.max_frame > 0 else t0
 	a.loop_mode = Animation.LOOP_NONE
@@ -276,9 +276,9 @@ func cut_animation(ev: Dictionary, chars: Array = [], filters: Array = []) -> An
 				if t_fov >= 0:
 					a.track_insert_key(t_fov, pose.t, _fov_out(pose.fov))
 		for ch in chars:
-			var tr: Dictionary = tracks[String(ch["name"])]
-			_put_cut_motion(a, ch, tr, ci, int(c.start), int(c.frames), 0.0)
-			_put_cut_shape(a, ch, tr, ci, int(c.start), int(c.frames), 0.0)
+			var tk: Dictionary = tracks[String(ch["name"])]
+			_put_cut_motion(a, ch, tk, ci, int(c.start), int(c.frames), 0.0)
+			_put_cut_shape(a, ch, tk, ci, int(c.start), int(c.frames), 0.0)
 		ci += 1
 	if hold_cuts:
 		var seams: Array = []
@@ -344,9 +344,9 @@ func _new_tracks(chars: Array) -> Dictionary:
 ## Freezes a character's pose tracks at the given times by repeating their last sample. The game
 ## stops driving a model when a cut has no packet for it, and a motion that is shorter than its cut
 ## simply ends: in both cases the model keeps the pose it had, it never interpolates ahead.
-func _hold_tracks(a: Animation, tr: Dictionary, times: Array) -> void:
+func _hold_tracks(a: Animation, tkd: Dictionary, times: Array) -> void:
 	for key in ["pos", "rot"]:
-		var dict: Dictionary = tr.get(key, {})
+		var dict: Dictionary = tkd.get(key, {})
 		for part in dict:
 			var tk: int = int(dict[part])
 			var kn: int = a.track_get_key_count(tk)
@@ -363,7 +363,7 @@ func _hold_tracks(a: Animation, tr: Dictionary, times: Array) -> void:
 ## packet for it (Event::ControlTransFlag hides a model whose motion is not set).
 ## `t_base` is the event time the animation counts from: 0 for the whole event, the cut's start
 ## for a single-cut animation.
-func _put_cut_motion(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: int, gframes: int,
+func _put_cut_motion(a: Animation, ch: Dictionary, tk: Dictionary, ci: int, g0: int, gframes: int,
 		t_base: float) -> int:
 	var rel_base: float = float(g0) / fps - t_base
 	var t_cut: float = rel_base
@@ -375,12 +375,12 @@ func _put_cut_motion(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: 
 	# every cut of r120s00 rendered Leon holding a pistol the scene does not give him.
 	# No cut callback turns these on: they stay off for the whole event, not per cut.
 	if String(ch.get("node", "")).get_file().begins_with("obm3000"):
-		_vis_key(a, ch, tr, t_cut, false)
+		_vis_key(a, ch, tk, t_cut, false)
 		return 0
 	if attached:
 		var rule: Array = CUT_CALLBACK_VISIBLE.get(String(ch.get("name", "")), [])
 		if not rule.is_empty():
-			_vis_key(a, ch, tr, t_cut, rule.has(ci))
+			_vis_key(a, ch, tk, t_cut, rule.has(ci))
 	var seg: Dictionary = {}
 	for e in mots:
 		if int(e.get("cut", -1)) == ci:
@@ -391,7 +391,7 @@ func _put_cut_motion(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: 
 		# (r100s03: 7.37-9.04 s) although the cut still films the room he stands in. The pose has to
 		# be held as well: left alone, the tracks glide towards the next cut's first key and the
 		# model drifts through the whole cut instead of standing still.
-		_hold_tracks(a, tr, [t_cut, float(g0 + gframes - 1) / fps - t_base])
+		_hold_tracks(a, tk, [t_cut, float(g0 + gframes - 1) / fps - t_base])
 		return 0
 	var m = seg.get("motion")
 	if m == null or not m.ok:
@@ -399,28 +399,28 @@ func _put_cut_motion(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: 
 	var f0: int = int(seg.get("frame", 0))
 	var t_at: float = float(g0 + f0) / fps - t_base
 	if not mots.is_empty() and not attached:
-		_vis_key(a, ch, tr, t_at, true)
+		_vis_key(a, ch, tk, t_at, true)
 	# the cut ends the motion even when the file is longer: frames past it belong to the next cut
 	var hi: int = mini(int(m.n_frames) - 1, gframes - 1 - f0)
 	if hi < 0:
 		return 0
-	var made: int = RC.add_motion(a, m, String(ch["prefix"]), 0, hi, t_at, fps, tr)
+	var made: int = RC.add_motion(a, m, String(ch["prefix"]), 0, hi, t_at, fps, tk)
 	if not attached:
 		# a model hung on a bone (the pistol in a hand) takes its place from that bone and must not
 		# also be driven to a room position of its own
 		made += RC.add_root_motion(a, m, String(ch["node"]), 0, hi, t_at, fps,
-				ch.get("base", Vector3.ZERO), tr["root"])
+				ch.get("base", Vector3.ZERO), tk["root"])
 		# the walk itself: joint 0 of kind 4 is the model matrix, absolute and moving through the
 		# cut. Without it both characters stood at their first frame for the whole event.
 		made += RC.add_model_matrix_motion(a, m, String(ch["node"]), 0, hi, t_at, fps,
-				ch.get("rest0", Vector3.ZERO), tr["root"])
+				ch.get("rest0", Vector3.ZERO), tk["root"])
 	# A motion can be shorter than its own cut (r100s03 cut 1: 44 frames of motion in a 45-frame
 	# cut). Without a key on the cut's last frame the tracks glide into the next cut's first key and
 	# the model slides a quarter of a metre in a single frame at the seam: hold the last sample.
 	# That key is what the hold_cuts option switches: off, the track keeps its hole and Godot draws
 	# a straight line through it - the 117 m jump the option exists to prevent.
 	if hold_cuts:
-		_hold_tracks(a, tr, [float(g0 + gframes - 1) / fps - t_base])
+		_hold_tracks(a, tk, [float(g0 + gframes - 1) / fps - t_base])
 	return made
 
 
@@ -429,7 +429,7 @@ func _put_cut_motion(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: 
 ## the shape's own frame and divided by 100 (game/shape.cpp CalculateShape_new). A channel with the
 ## 4 bit set drives the shape table entry named by its "partsNo" byte, which is the blend shape
 ## index Godot got from the model.
-func _put_cut_shape(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: int, gframes: int,
+func _put_cut_shape(a: Animation, ch: Dictionary, tk: Dictionary, ci: int, g0: int, gframes: int,
 		t_base: float) -> int:
 	# Two sets: every shape this cutscene model can be driven by, and those this cut actually
 	# drives. Godot holds a track's first key for all time before it, so a shape whose only keys sit
@@ -468,7 +468,7 @@ func _put_cut_shape(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: i
 	for si in all.keys():
 		if driven.has(si):
 			continue
-		var ti2: int = _shape_track(a, tr, node, int(si))
+		var ti2: int = _shape_track(a, tk, node, int(si))
 		a.track_insert_key(ti2, t_c0, 0.0)
 		a.track_insert_key(ti2, t_c1, 0.0)
 	if not seg_ok:
@@ -484,7 +484,7 @@ func _put_cut_shape(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: i
 		if (int(m.joints[j].kind) & 4) == 0:
 			continue
 		var si: int = int(m.joints[j].parts)
-		var ti: int = _shape_track(a, tr, node, si)
+		var ti: int = _shape_track(a, tk, node, si)
 		for f in hi + 1:
 			# the shape bin plays from its own frame 0, and a weight may be negative: the game
 			# subtracts such a channel's deltas, so clamping it to zero cut half the expression
@@ -496,9 +496,9 @@ func _put_cut_shape(a: Animation, ch: Dictionary, tr: Dictionary, ci: int, g0: i
 
 ## The value track of one shape channel, created on first use with a zero key at 0 s so that no
 ## time before its first cut borrows a later pose.
-func _shape_track(a: Animation, tr: Dictionary, node: String, si: int) -> int:
+func _shape_track(a: Animation, tk: Dictionary, node: String, si: int) -> int:
 	var key := "s%d" % si
-	var ti: int = int(tr.get(key, -1))
+	var ti: int = int(tk.get(key, -1))
 	if ti >= 0:
 		return ti
 	ti = a.add_track(Animation.TYPE_VALUE)
@@ -506,7 +506,7 @@ func _shape_track(a: Animation, tr: Dictionary, node: String, si: int) -> int:
 	a.track_set_path(ti, NodePath("%s:%s" % [node, prop]))
 	a.track_set_interpolation_type(ti, Animation.INTERPOLATION_LINEAR)
 	a.track_insert_key(ti, 0.0, 0.0)
-	tr[key] = ti
+	tk[key] = ti
 	return ti
 
 
@@ -525,8 +525,8 @@ const CUT_CALLBACK_VISIBLE := {
 ## (Event::ControlTransFlag), and Godot needs that as an explicit key on the node.
 
 
-func _vis_key(a: Animation, ch: Dictionary, tr: Dictionary, t: float, on: bool) -> void:
-	var ti: int = int(tr.get("vis", -1))
+func _vis_key(a: Animation, ch: Dictionary, tk: Dictionary, t: float, on: bool) -> void:
+	var ti: int = int(tk.get("vis", -1))
 	if ti < 0:
 		ti = a.add_track(Animation.TYPE_VALUE)
 		var p := String(ch["node"])
@@ -535,7 +535,7 @@ func _vis_key(a: Animation, ch: Dictionary, tr: Dictionary, t: float, on: bool) 
 			p = "Characters/%s/Skeleton3D/attach_%s/%s" % [String(ch.get("oya", "")), nm, nm]
 		a.track_set_path(ti, NodePath(p + ":visible"))
 		a.value_track_set_update_mode(ti, Animation.UPDATE_DISCRETE)
-		tr["vis"] = ti
+		tk["vis"] = ti
 	a.track_insert_key(ti, maxf(t, 0.0), on)
 
 
@@ -576,9 +576,9 @@ func cut_scene_animation(c: Dictionary, chars: Array, anim_name: String,
 	var g0: int = int(c.start)
 	var t_base: float = float(g0) / fps
 	for ch in chars:
-		var tr: Dictionary = tracks[String(ch["name"])]
-		_put_cut_motion(a, ch, tr, cut_index, g0, int(c.frames), t_base)
-		_put_cut_shape(a, ch, tr, cut_index, g0, int(c.frames), t_base)
+		var tk: Dictionary = tracks[String(ch["name"])]
+		_put_cut_motion(a, ch, tk, cut_index, g0, int(c.frames), t_base)
+		_put_cut_shape(a, ch, tk, cut_index, g0, int(c.frames), t_base)
 	_hide_before_first_key(a, tracks)
 	a.length = maxf(a.length, float(c.frames) / fps)
 	return a
@@ -589,7 +589,7 @@ func cut_scene_animation(c: Dictionary, chars: Array, anim_name: String,
 ## A motion played on a skeleton: one rotation track per rotating joint, the root translation as a
 ## position track. Joints flagged as IK (kind & 0x30) get their `pos` keys skipped - those are the
 ## chain's model-space targets (game/ik.cpp), and using them as translations folds the limbs.
-func skeleton_animation(m, anim_name: String, root_path: String = "Skeleton3D") -> Dictionary:
+func skeleton_animation(m, _anim_name: String, root_path: String = "Skeleton3D") -> Dictionary:
 	var a := Animation.new()
 	a.length = float(m.max_frame) / fps if m.max_frame > 0 else 0.0
 	a.loop_mode = Animation.LOOP_NONE
@@ -599,11 +599,11 @@ func skeleton_animation(m, anim_name: String, root_path: String = "Skeleton3D") 
 	for i in range(m.joints.size()):
 		var tgt: String = m.target(i)
 		if tgt == "rot" or int(m.joints[i].kind) == 0x40:
-			var tr := a.add_track(Animation.TYPE_ROTATION_3D)
-			a.track_set_path(tr, NodePath("%s:j%02d" % [root_path, i]))
+			var rt := a.add_track(Animation.TYPE_ROTATION_3D)
+			a.track_set_path(rt, NodePath("%s:j%02d" % [root_path, i]))
 			for f in range(m.max_frame + 1):
 				var ang: Vector3 = m.sample_vec(i, float(f))
-				a.track_insert_key(tr, float(f) / fps, Fcv.rot_matrix(ang).get_rotation_quaternion())
+				a.track_insert_key(rt, float(f) / fps, Fcv.rot_matrix(ang).get_rotation_quaternion())
 			rot_tracks += 1
 		elif tgt == "pos":
 			if m.is_ik(i) or m.is_ik_target(i):
@@ -887,7 +887,7 @@ func build_characters(path: String, opts: Dictionary = {}) -> Dictionary:
 		# it takes the head's place — the game draws the event head instead of the in-game one, so
 		# the in-game head, hair and face are hidden once it is there.
 		var ev_head := false
-		var ev_eyes := false
+		var _ev_eyes := false
 		var ev_hands := false
 		var ev_costume := false
 		for p in m.get("parts", []):
@@ -920,7 +920,7 @@ func build_characters(path: String, opts: Dictionary = {}) -> Dictionary:
 			if pname in ["ev0001", "ev1001"]:
 				ev_head = true
 			if pname in ["ev0002", "ev1002"]:
-				ev_eyes = true
+				_ev_eyes = true
 			if pname in ["ev0003", "em100r", "em100l"]:
 				ev_hands = true
 			if pname == "ev000e":
@@ -1196,14 +1196,14 @@ func build_event_scene(path: String, opts: Dictionary = {}) -> Dictionary:
 		if bool(opts.get("lit_fallback", true)):
 			room_das = FLT.find_room_das(path)
 		var room_envs: Array = FLT.room_envs(room_das)
-		var used_evd := 0
+		var _used_evd := 0
 		var used_room := 0
 		var missing := 0
 		for c in ev.cuts:
 			var lit_name: String = String(c.get("lit", ""))
 			var blob: PackedByteArray = assets.get(lit_name, PackedByteArray())
 			if not blob.is_empty():
-				used_evd += 1
+				_used_evd += 1
 			if blob.is_empty():
 				for cand in lit_candidates(path, lit_name):
 					if FileAccess.file_exists(cand):
@@ -1330,18 +1330,18 @@ func _build_fade(root: Node3D, a: Animation, ev: Dictionary, opts: Dictionary) -
 	var total := float(ev.total_frames) / fps
 	var hold := clampf(float(opts.get("fade_in_start", 0.0)), 0.0, maxf(0.0, total))
 	var dur := clampf(float(opts.get("fade_time", 1.0)), 0.02, maxf(0.02, total))
-	var tr := a.add_track(Animation.TYPE_VALUE)
-	a.track_set_path(tr, String(root.get_path_to(rect)) + ":color:a")
-	a.track_set_interpolation_type(tr, Animation.INTERPOLATION_LINEAR)
+	var ti := a.add_track(Animation.TYPE_VALUE)
+	a.track_set_path(ti, String(root.get_path_to(rect)) + ":color:a")
+	a.track_set_interpolation_type(ti, Animation.INTERPOLATION_LINEAR)
 	if fade_in:
-		a.track_insert_key(tr, 0.0, 1.0)
-		a.track_insert_key(tr, hold, 1.0)
-		a.track_insert_key(tr, hold + dur, 0.0)
+		a.track_insert_key(ti, 0.0, 1.0)
+		a.track_insert_key(ti, hold, 1.0)
+		a.track_insert_key(ti, hold + dur, 0.0)
 	else:
-		a.track_insert_key(tr, 0.0, 0.0)
+		a.track_insert_key(ti, 0.0, 0.0)
 	if fade_out:
-		a.track_insert_key(tr, maxf(hold + dur, total - dur), 0.0)
-		a.track_insert_key(tr, total, 1.0)
+		a.track_insert_key(ti, maxf(hold + dur, total - dur), 0.0)
+		a.track_insert_key(ti, total, 1.0)
 
 
 ## The car window of r120. The game mirrors nothing geometrically: TexRenderInit() makes an EFB
@@ -1382,15 +1382,15 @@ func _build_texrender(root: Node3D, a: Animation, ev: Dictionary, opts: Dictiona
 	for p in raw.split(",", false):
 		on[int(String(p).strip_edges())] = true
 	for mi in meshes:
-		var tr := a.add_track(Animation.TYPE_VALUE)
-		a.track_set_path(tr, String(root.get_path_to(mi)) + ":material_override:shader_parameter/mirror")
-		a.track_set_interpolation_type(tr, Animation.INTERPOLATION_NEAREST)
+		var ti := a.add_track(Animation.TYPE_VALUE)
+		a.track_set_path(ti, String(root.get_path_to(mi)) + ":material_override:shader_parameter/mirror")
+		a.track_set_interpolation_type(ti, Animation.INTERPOLATION_NEAREST)
 		var t := 0.0
 		for i in ev.cuts.size():
 			var dur := float(int(ev.cuts[i].get("frames", 0))) / fps
 			var v := 1.0 if on.has(i) else 0.0
-			a.track_insert_key(tr, t, v)
-			a.track_insert_key(tr, maxf(t, t + dur - 0.001), v)
+			a.track_insert_key(ti, t, v)
+			a.track_insert_key(ti, maxf(t, t + dur - 0.001), v)
 			t += dur
 
 

@@ -24,7 +24,7 @@ func _hide(root: Node3D, who: String) -> int:
 	return n
 
 
-func _shot(cam: Camera3D, name: String) -> void:
+func _shot(_cam: Camera3D, name: String) -> void:
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw

@@ -5,7 +5,7 @@ func _initialize() -> void:
 	var sc = ps.instantiate()
 	root.add_child(sc)
 	var pl = sc.get_node_or_null("Characters/pl0000")
-	var sk: Skeleton3D = pl.get_node("Skeleton3D")
+	var _sk: Skeleton3D = pl.get_node("Skeleton3D")
 	for ch in pl.get_children():
 		if not (ch is MeshInstance3D):
 			continue

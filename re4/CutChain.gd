@@ -26,10 +26,10 @@ func _ready() -> void:
 
 ## Advance only when the cut that just ended is the one we are on: playing some other animation
 ## by hand must not skip a cut.
-func _on_finished(name: StringName) -> void:
+func _on_finished(nm: StringName) -> void:
 	if cut_order.is_empty() or _at >= cut_order.size():
 		return
-	if String(name) != String(cut_order[_at]):
+	if String(nm) != String(cut_order[_at]):
 		return
 	_at += 1
 	if _at < cut_order.size() and has_animation(cut_order[_at]):

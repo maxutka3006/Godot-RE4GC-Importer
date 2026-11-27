@@ -263,7 +263,7 @@ static func _area(d: PackedByteArray, p: int) -> Dictionary:
 	return out
 
 
-static func _xz4_box(quad: Array, floor: float, height: float) -> AABB:
+static func _xz4_box(quad: Array, base_y: float, height: float) -> AABB:
 	if quad.is_empty():
 		return AABB()
 	var lo: Vector2 = quad[0]
@@ -271,7 +271,7 @@ static func _xz4_box(quad: Array, floor: float, height: float) -> AABB:
 	for q in quad:
 		lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
 		hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
-	return AABB(Vector3(lo.x, floor, lo.y), Vector3(hi.x - lo.x, height, hi.y - lo.y))
+	return AABB(Vector3(lo.x, base_y, lo.y), Vector3(hi.x - lo.x, height, hi.y - lo.y))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -314,6 +314,7 @@ static func parse_csmd(d: PackedByteArray) -> Dictionary:
 	# The bin table opens the section behind the works, so it also bounds them: r100's file puts
 	# it at 0x3e0, where exactly 13 records of 0x48 fit behind the 0x28 byte header and no more.
 	if bin_table > base and bin_table <= d.size():
+		@warning_ignore("integer_division")
 		count = mini(count, int((bin_table - base) / WORK_SIZE))
 	if base + count * WORK_SIZE > d.size():
 		res["error"] = "cSmd: %d records at %d need %d bytes of %d" \
@@ -413,6 +414,7 @@ static func _declared_count(d: PackedByteArray, table: int, limit: int) -> int:
 	var first: int = P.be_u32(d, table)
 	if first <= 0 or first % 4 != 0:
 		return 0
+	@warning_ignore("integer_division")
 	var n: int = first / 4
 	if n > 0x400 or table + n * 4 > mini(limit, d.size()):
 		return 0
@@ -559,7 +561,6 @@ static func describe(stage: Dictionary) -> Array:
 	var out: Array = []
 	for block in stage.get("blocks", []):
 		var smd: Dictionary = block["smd"]
-		var used: Dictionary = smd["used"]
 		var bins: Array = block["bins"]
 		var good: int = 0
 		for b in bins:

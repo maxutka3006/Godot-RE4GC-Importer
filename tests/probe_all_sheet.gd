@@ -57,6 +57,7 @@ func _run() -> void:
 		await process_frame
 		var img := get_root().get_viewport().get_texture().get_image()
 		img.save_png("%s%02d.png" % [out, i])
+		@warning_ignore("integer_division")
 		print("S %02d %s tris=%d size=(%.2f %.2f %.2f)" % [i, mi.name,
 			mi.mesh.get_faces().size() / 3, g.size.x, g.size.y, g.size.z])
 	quit()

@@ -23,10 +23,12 @@ func _tris(mi: MeshInstance3D) -> int:
 		var a: Array = m.surface_get_arrays(s)
 		var idx: Variant = a[Mesh.ARRAY_INDEX]
 		if idx != null:
+			@warning_ignore("integer_division")
 			n += (idx as PackedInt32Array).size() / 3
 		else:
 			var v: Variant = a[Mesh.ARRAY_VERTEX]
 			if v != null:
+				@warning_ignore("integer_division")
 				n += (v as PackedVector3Array).size() / 3
 	return n
 

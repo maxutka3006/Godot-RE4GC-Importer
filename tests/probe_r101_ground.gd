@@ -41,6 +41,7 @@ func _initialize() -> void:
 			var n := 0
 			for s in mi.mesh.get_surface_count():
 				var arr: Array = mi.mesh.surface_get_arrays(s)
+				@warning_ignore("integer_division")
 				n += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			r["tris"] = n
 	rows.sort_custom(func(a, b): return a["size"].x * a["size"].z > b["size"].x * b["size"].z)

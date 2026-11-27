@@ -43,7 +43,9 @@ func _initialize() -> void:
 			var img: Image = t.get_image()
 			if img != null:
 				img.convert(Image.FORMAT_RGBA8)
+				@warning_ignore("integer_division")
 				for y in range(0, img.get_height(), maxi(1, img.get_height() / 32)):
+					@warning_ignore("integer_division")
 					for x in range(0, img.get_width(), maxi(1, img.get_width() / 32)):
 						var a: float = img.get_pixel(x, y).a
 						lo = minf(lo, a)

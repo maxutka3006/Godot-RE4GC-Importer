@@ -36,6 +36,7 @@ func _run() -> void:
 		var mesh: Mesh = mi.mesh
 		if mesh == null:
 			continue
+		@warning_ignore("integer_division")
 		if mesh.get_faces().size() / 3 != 2108:
 			continue
 		n += 1

@@ -28,6 +28,7 @@ func _initialize() -> void:
 			var img: Image = (t as Texture2D).get_image()
 			var w: int = img.get_width()
 			var h: int = img.get_height()
+			@warning_ignore("integer_division")
 			var mid: Color = img.get_pixel(w / 2, h / 2)
 			if RS._is_flat_black(t):
 				flat.append(i)

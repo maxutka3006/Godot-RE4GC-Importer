@@ -11,7 +11,7 @@ const DAS := "res://../re4data/St1/r100.das"
 const OUT := "res://../frames/"
 
 
-func _shot(cam: Camera3D, name: String) -> void:
+func _shot(_cam: Camera3D, name: String) -> void:
 	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw

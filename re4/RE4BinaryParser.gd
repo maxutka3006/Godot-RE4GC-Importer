@@ -179,6 +179,7 @@ class Yz2Model:
 		cum_f.resize(count)
 		cum_s.resize(count)
 		# MODEL_SETUP: 0x8000 counts dealt round-robin over the symbols
+		@warning_ignore("integer_division")
 		var base: int = 0x8000 / count
 		var extra: int = 0x8000 % count
 		var run: int = 0
@@ -277,6 +278,7 @@ class Yz2Decoder:
 		if step == 0:
 			error = "yz2: zero step at %x" % pos
 			return 0
+		@warning_ignore("integer_division")
 		var value: int = c / step
 		if value >= 0x8000:
 			error = "yz2: coder value %x outside the cumulative table at %x" % [value, pos]
@@ -549,6 +551,7 @@ static func parse_smd_motions(d: PackedByteArray) -> Dictionary:
 	if mot_ofs == d.size():
 		return {"ok": true, "motions": []}
 	var first: int = be_u32(d, mot_ofs)
+	@warning_ignore("integer_division")
 	var num: int = first / 4
 	if mot_ofs + 4 * num > d.size():
 		return {"ok": false, "error": "SMD: %d motion offsets at %x do not fit" % [num, mot_ofs]}

@@ -26,6 +26,7 @@ func _initialize() -> void:
 					sat += 1
 					var mm: ArrayMesh = n.mesh
 					for si in mm.get_surface_count():
+						@warning_ignore("integer_division")
 						tris += mm.surface_get_array_len(si) / 3
 		print("SAT mode=", mode, " ok=", res.ok, " polys=", int(res.stats.get("sat_polys", -1)),
 			" files=", int(res.stats.get("sat_files", -1)), " satnodes=", sat,

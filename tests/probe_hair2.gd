@@ -27,6 +27,7 @@ func _initialize() -> void:
 					lo = mini(lo, bones[k])
 					hi = maxi(hi, bones[k])
 			var box: AABB = mi.mesh.surface_get_aabb(i)
+			@warning_ignore("integer_division")
 			print("  s%d v=%d tri=%d bones=%d..%d y %.2f..%.2f x %.2f..%.2f z %.2f..%.2f" % [
 				i, int(a[Mesh.ARRAY_VERTEX].size()), int(idx.size() / 3), lo, hi,
 				box.position.y, box.end.y, box.position.x, box.end.x,

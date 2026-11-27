@@ -28,6 +28,7 @@ func _tris(mi: MeshInstance3D) -> int:
 		return 0
 	var n := 0
 	for s in mi.mesh.get_surface_count():
+		@warning_ignore("integer_division")
 		n += int(mi.mesh.surface_get_array_index_len(s)) / 3
 	return n
 

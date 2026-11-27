@@ -35,6 +35,7 @@ func _initialize() -> void:
 	for i in am.get_surface_count():
 		var arr: Array = am.surface_get_arrays(i)
 		verts += (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		@warning_ignore("integer_division")
 		tris += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	print("after welding: vertices ", verts, " triangles ", tris)
 

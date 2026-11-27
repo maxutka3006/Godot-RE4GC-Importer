@@ -11,6 +11,6 @@ func _initialize() -> void:
 				" parts=", (m.get("parts", []) as Array).size())
 		for p in m.get("parts", []):
 			var bn := String(p.get("bin", ""))
-			var l := {}
+			var _l := {}
 			print("PART ", String(p.get("name", "")), " bin=", bn, " tpl=", String(p.get("tpl", "")))
 	quit()

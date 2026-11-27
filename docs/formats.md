@@ -205,3 +205,46 @@ scale out of the padding multiplies every window by `0.0001`; that bug is descri
 A triangle soup of quads and triangles with a header giving the file count and per-file bounds. The
 importer takes it as a mesh and, on request, as a `StaticBody3D` with a concave shape. The slope
 group right after the floors is what makes r101's terrain relief possible.
+
+## The message font (`.fnt`)
+
+A `.fnt` is two 32-bit offsets and two blobs: a TPL at the first offset, a width table at the
+second, and `nothing else` — there is no `OSFontHeader` in the file even though `mes.cpp` keeps a
+`FONT_HDR` define for the debug ROM font. The cell size is not stored either: `loadFont()` passes
+it, `0x20` for `common_p.fnt` and `0x1C` for `common_j.fnt` (`mes.cpp:436`).
+
+The width table is two signed bytes per cell — left and right bearing — and the advance is
+`right - left`. Its first entry is a placeholder on an empty cell (`32/0`), which is why
+`getSize()` has a special case for code 0. Measured against the atlas of `common_p.fnt`, entry `i`
+belongs to cell `i` in 172 of 172 cases with an average error of 0.06 px, so the table is neither
+shifted nor one entry short.
+
+The atlas has no apostrophe of its own: the only single-stroke marks in it are the pair in cell
+28, and that cell is the opening double quote. The exporter reads the left slab of that pair as a
+narrow source rect and emits it as `'` (0x27) and `’` (0x2019) with an advance of 8, so a `Label`
+typing `that's` draws the font's own art instead of an empty box. Both ids stay below 0x80 and
+cannot collide with a game id, and the atlas keeps its 191 cells.
+
+A message byte is addressed as `byte - 0x80 = cell` (`getCharCode()`, `mes.cpp:67`). That is the
+only id the game ever asks for, and it is what the exporter writes first. A plain `Label` types
+characters, so every cell of a `*_p` atlas that shows a known character also gets that character
+as a second id; the atlas holds 32 x 32 cells, with `A..Y` at 39..63, `Z` at 64, `a..z` at 65..90
+and the digits at 3..12.
+
+Accented characters cannot be aliased: `é` is `0xE9`, and `0xE9` is also the game id of cell 105
+(`0x80 + 105`), so a second id there would point one of them at the wrong picture. Those cells keep
+the game id alone.
+
+The tail of the Latin atlas, from cell 160, is the money and symbol run: `°`, `¡`, `¿`, the
+apostrophe, the trademark, `;`, `#`, `@`, the four arrows and the `PTAS` sign at 172. Cells 173..191
+are empty in the art and carry no ink. Cell 28 is the opening double quote and 29 the closing one;
+the apostrophe is a mark of its own in cell 163, 7 px wide, and the font writes it as both `'`
+(0x27) and `’` (0x2019). An earlier pass cut it out of the left slab of cell 28 — that reuse is
+gone, the atlas had the right glyph all along.
+
+`°`, `¡` and `¿` get no plain-character alias: their codes, 0xB0, 0xA1 and 0xBF, are the game ids
+of cells 176, 161 and 191, so an alias would take a cell away from the game's own text.
+
+A real character is written as a second id of the same cell, but only when its code lies outside
+`0x80..0x11F` — that window is the game's own numbering, so `é` (0xE9) stays game-only while `”`
+(0x201D) and `™` (0x2122) are free. Measured on `common_p.fnt`: 286 ids for 191 drawn cells.

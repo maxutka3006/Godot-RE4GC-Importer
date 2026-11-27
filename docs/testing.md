@@ -111,3 +111,19 @@ images is not the scene you think it is.
 A probe proves counts, offsets, materials and coordinates. It does not prove the picture matches the
 game. That needs a render compared against a capture of the game itself — and when the two disagree,
 the number wins only if it is measuring the same thing.
+
+## Warnings
+
+`tests/warnings.sh` lists the GDScript warnings the editor's Script tab would show, without the
+editor: it walks every script once with `--debug`, which makes the analyzer print each hit with its
+file and line.
+
+```sh
+sh tests/warnings.sh /path/to/godot            # what the editor shows, 227 hits on this project
+sh tests/warnings.sh /path/to/godot audit skip # every code, including the ones off by default
+```
+
+`GDScript` exposes no warning list at runtime and a warning setting written while the engine runs is
+not read back by the analyzer, so the editor mode uses `--debug` and the audit mode raises the codes
+to `error` in a copy of `project.godot`. The audit run is loud — 9 000 hits, mostly `unsafe_*` — and
+answers a different question: what the disabled codes would say.

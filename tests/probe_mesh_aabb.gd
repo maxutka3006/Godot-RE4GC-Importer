@@ -32,6 +32,7 @@ func _walk(n: Node, rows: Array) -> void:
 		for s in mi.mesh.get_surface_count():
 			var arr: Array = mi.mesh.surface_get_arrays(s)
 			if arr[Mesh.ARRAY_INDEX] != null:
+				@warning_ignore("integer_division")
 				tris += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 		var lum := 1.0
 		var tex: Texture2D = null
@@ -44,7 +45,9 @@ func _walk(n: Node, rows: Array) -> void:
 			if img != null:
 				var acc := 0.0
 				var cnt := 0
+				@warning_ignore("integer_division")
 				for yy in range(0, img.get_height(), maxi(1, img.get_height() / 6)):
+					@warning_ignore("integer_division")
 					for xx in range(0, img.get_width(), maxi(1, img.get_width() / 6)):
 						var c := img.get_pixel(xx, yy)
 						acc += 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b

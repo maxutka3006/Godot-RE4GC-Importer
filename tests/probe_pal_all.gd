@@ -31,8 +31,9 @@ func _palette(data: PackedByteArray, smd: Dictionary) -> Dictionary:
 			continue
 		var h: int = P.be_u16(data, th)
 		var w: int = P.be_u16(data, th + 2)
-		var fmt: int = P.be_u32(data, th + 4)
+		var _fmt: int = P.be_u32(data, th + 4)
 		var dofs: int = base + P.be_u32(data, th + 8)
+		@warning_ignore("integer_division")
 		var sz: int = w * h / 2
 		if dofs + 8 > data.size() or sz < 16:
 			continue
@@ -40,6 +41,7 @@ func _palette(data: PackedByteArray, smd: Dictionary) -> Dictionary:
 		if P.be_u32(data, dofs) == 1 and P.be_u32(data, dofs + 4) == 0:
 			unif = true
 			var k := 0
+			@warning_ignore("integer_division")
 			while k < sz / 4:
 				var want: int = 1 if k % 2 == 0 else 0
 				if P.be_u32(data, dofs + k * 4) != want:
@@ -50,6 +52,7 @@ func _palette(data: PackedByteArray, smd: Dictionary) -> Dictionary:
 			filler.append(i)
 		if i in WATCH:
 			var distinct: Dictionary = {}
+			@warning_ignore("integer_division")
 			for m in mini(sz, 4096) / 4:
 				distinct[P.be_u32(data, dofs + m * 4)] = true
 			watch.append("%d:%dx%d d=%d" % [i, w, h, distinct.size()])

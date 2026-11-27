@@ -14,7 +14,7 @@ func _initialize() -> void:
 	await _run()
 
 
-func _shot(cam: Camera3D, name: String) -> void:
+func _shot(_cam: Camera3D, name: String) -> void:
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw

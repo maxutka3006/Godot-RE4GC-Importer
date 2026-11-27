@@ -19,7 +19,7 @@ func _initialize() -> void:
 	# the characters stand where the .evd puts them
 	# the room stays out of this shot: its records still land in the wrong places and the camera
 	# of this event sits inside its geometry, which paints the whole frame black
-	var room := {}
+	var _room := {}
 	RL.add(root)
 	var player: AnimationPlayer = r["player"]
 	var info: Dictionary = r["info"]

@@ -116,6 +116,7 @@ func _feet(sk: Skeleton3D) -> Vector3:
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 		var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		@warning_ignore("integer_division")
 		var stride: int = bones.size() / maxi(verts.size(), 1)
 		for i in verts.size():
 			var v := Vector3.ZERO

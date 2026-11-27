@@ -102,6 +102,49 @@ static func font_cell(file_name: String) -> int:
 	return 28
 
 
+## Every archive under `dir`, each into its own subfolder. The interface set is 600-odd loose
+## `.dat` / `.tpl` / `.eff` files spread over three folders, one archive per screen, and walking
+## them through a file dialog one at a time is not a workflow. A file that carries no TPL is
+## skipped, not failed: `.eff` particles and `.uwf` sit in the same folders and hold no textures.
+static func export_dir(dir: String, out_dir: String) -> Dictionary:
+	var res := {"ok": false, "error": "", "entries": 0, "tpls": 0, "images": 0, "files": [],
+		"skipped": 0, "archives": 0, "errors": []}
+	for name in DirAccess.get_files_at(dir):
+		var p: String = dir.path_join(name)
+		var dst: String = out_dir.path_join(name.get_basename())
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dst))
+		var r := export_tpls(p, dst)
+		if bool(r.get("ok", false)):
+			res["archives"] += 1
+			res["entries"] += int(r["entries"])
+			res["tpls"] += int(r["tpls"])
+			res["images"] += int(r["images"])
+			res["files"].append_array(r["files"])
+		else:
+			res["skipped"] += 1
+			# the .bin half of a screen carries no palette and shares its folder with the .tpl half
+			# that does, so a folder is dropped again only when this very file left it empty
+			if DirAccess.get_files_at(dst).is_empty():
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(dst))
+			if res["errors"].size() < 8:
+				res["errors"].append("%s: %s" % [name, String(r.get("error", "no texture"))])
+	for d in DirAccess.get_directories_at(dir):
+		var r2 := export_dir(dir.path_join(d), out_dir.path_join(d))
+		res["archives"] += int(r2["archives"])
+		res["entries"] += int(r2["entries"])
+		res["tpls"] += int(r2["tpls"])
+		res["images"] += int(r2["images"])
+		res["skipped"] += int(r2["skipped"])
+		res["files"].append_array(r2["files"])
+		for e in r2["errors"]:
+			if res["errors"].size() < 8:
+				res["errors"].append(e)
+	res["ok"] = int(res["archives"]) > 0
+	if not bool(res["ok"]):
+		res["error"] = "no TPL under %s" % dir
+	return res
+
+
 ## `.fnt` -> `<stem>.fnt` (BMFont) + `<stem>.png`.
 static func export_font(path: String, out_dir: String, cell: int = 0) -> Dictionary:
 	var res := {"ok": false, "error": "", "glyphs": 0, "atlas": Vector2i.ZERO, "files": [],
@@ -115,7 +158,10 @@ static func export_font(path: String, out_dir: String, cell: int = 0) -> Diction
 	# Space is not a glyph in the game: MesData.getSpaceWidth() returns 13 for Japanese and 8
 	# otherwise (mes.cpp), so it is added as a synthetic character.
 	var space: int = 13 if stem.to_lower().ends_with("_j") else 8
-	var bm: Dictionary = MF.to_bmfont(stem, d, c, c, stem + ".png", space)
+	# The `_p` fonts are the Latin atlas, so their cells also answer real characters; the `_j` ones
+	# are kana and kanji, where no such table exists and the game's own codes stay the only ids.
+	var uni: Dictionary = MF.uni_latin() if stem.to_lower().ends_with("_p") else {}
+	var bm: Dictionary = MF.to_bmfont(stem, d, c, c, stem + ".png", space, uni)
 	if not bool(bm.get("ok", false)):
 		res["error"] = String(bm.get("error", ""))
 		return res

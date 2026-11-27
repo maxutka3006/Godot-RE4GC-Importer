@@ -25,5 +25,6 @@ func _tris(mi: MeshInstance3D) -> int:
 	var n := 0
 	for i in mi.mesh.get_surface_count():
 		var arr: Array = mi.mesh.surface_get_arrays(i)
+		@warning_ignore("integer_division")
 		n += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	return n

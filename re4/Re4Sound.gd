@@ -102,10 +102,21 @@ static func read_shd(d: PackedByteArray, at: int) -> Dictionary:
 ## stereo, rounded up to a whole 0x8000 DVD block.
 static func data_size(shd: Dictionary) -> int:
 	var nib: int = int(shd.get("nibbles", 0))
+	@warning_ignore("integer_division")
 	var size: int = nib / 2 * 2 if bool(shd.get("stereo", false)) else nib / 2
 	if size % BUFF_ONE != 0:
+		@warning_ignore("integer_division")
 		size = (size / BUFF_ONE + 1) * BUFF_ONE
 	return size
+
+
+## Bytes that belong to the stream itself, without the DVD rounding: a bank stores its streams
+## back to back, while a standalone `.capdsp` pads the data to whole 0x8000 blocks.
+static func data_exact(shd: Dictionary) -> int:
+	var nib: int = int(shd.get("nibbles", 0))
+	@warning_ignore("integer_division")
+	var per: int = nib / 2
+	return per * 2 if bool(shd.get("stereo", false)) else per
 
 
 ## One channel's bytes, keeping the predictor state between calls.
@@ -148,16 +159,14 @@ static func decode(d: PackedByteArray, at: int, shd: Dictionary, limit: int = 0)
 	if not bool(shd.get("ok", false)):
 		res["error"] = String(shd.get("error", "no header"))
 		return res
-	var size: int = data_size(shd)
+	var size: int = data_exact(shd)
 	var have: int = d.size() - at - HEADER_SIZE
 	if have < size:
 		size = have
-	size -= size % BUFF_ONE
 	if size <= 0:
-		res["error"] = "no whole 0x8000 block after the header"
+		res["error"] = "no data after the header"
 		return res
 	var stereo: bool = bool(shd["stereo"])
-	var block: int = BUFF_SIZE if stereo else BUFF_ONE
 	var left := PackedInt32Array()
 	var right := PackedInt32Array()
 	var l1 := 0
@@ -166,17 +175,30 @@ static func decode(d: PackedByteArray, at: int, shd: Dictionary, limit: int = 0)
 	var r2 := 0
 	var off: int = at + HEADER_SIZE
 	var stop: int = off + size
+	# A whole DVD block carries the left channel in its first 0x4000 bytes and the right one in the
+	# second; the tail of a bank stream is shorter than a block and then falls into two halves of
+	# its own length.
 	while off < stop:
-		var cl: Dictionary = _decode_channel(d.slice(off, off + block), shd["coef_l"], l1, l2)
+		var span: int = mini(BUFF_ONE, stop - off)
+		var lb: PackedByteArray
+		var rb: PackedByteArray
+		if stereo:
+			@warning_ignore("integer_division")
+			var half: int = BUFF_SIZE if span == BUFF_ONE else span / 2
+			lb = d.slice(off, off + half)
+			rb = d.slice(off + half, off + span)
+		else:
+			lb = d.slice(off, off + span)
+		var cl: Dictionary = _decode_channel(lb, shd["coef_l"], l1, l2)
 		left.append_array(cl["samples"])
 		l1 = int(cl["yn1"])
 		l2 = int(cl["yn2"])
 		if stereo:
-			var cr: Dictionary = _decode_channel(d.slice(off + block, off + BUFF_ONE), shd["coef_r"], r1, r2)
+			var cr: Dictionary = _decode_channel(rb, shd["coef_r"], r1, r2)
 			right.append_array(cr["samples"])
 			r1 = int(cr["yn1"])
 			r2 = int(cr["yn2"])
-		off += BUFF_ONE
+		off += span
 	if not stereo:
 		right = left
 	if limit > 0 and limit < left.size():
@@ -214,6 +236,7 @@ static func to_wav(left: PackedInt32Array, right: PackedInt32Array, rate: int, m
 	for i in n:
 		var a: int = left[i]
 		if mono:
+			@warning_ignore("integer_division")
 			data.encode_s16(p, (a + int(right[i])) / 2)
 			p += 2
 		else:
@@ -241,12 +264,14 @@ static func to_wav(left: PackedInt32Array, right: PackedInt32Array, rate: int, m
 	return h
 
 
-## Every stream in a bank. A bank keeps no names and no table that we can read without the
-## .hed, so a stream is found by trying each word-aligned offset for a header that is
-## self-consistent (flag, rate, and samples against nibbles) and whose declared length lands on
-## another such header or on the end of the file.
+## Every stream header in the file. A bank packs its streams back to back, so the data of one
+## ends where the next header starts; a standalone stream pads its data to whole 0x8000 DVD
+## blocks. Both are taken: the header's own sample and nibble counts say exactly how many bytes
+## follow, and that span is what the next header is measured from. Requiring the padded end to
+## be a header, as this did at first, rejects every packed bank outright.
 static func scan(d: PackedByteArray) -> Dictionary:
 	var found: Array = []
+	var taken := -1
 	var off := 0
 	while off + HEADER_SIZE <= d.size():
 		# The flag word of a header is 1..7, so its first three bytes are zero; testing those is
@@ -258,18 +283,16 @@ static func scan(d: PackedByteArray) -> Dictionary:
 		if not bool(shd.get("ok", false)):
 			off += 4
 			continue
-		var size: int = data_size(shd)
-		var end: int = off + HEADER_SIZE + size
-		if end > d.size():
+		var exact: int = data_exact(shd)
+		if exact <= 0 or off + HEADER_SIZE + exact > d.size() or off < taken:
 			off += 4
 			continue
-		if end != d.size() and not bool(read_shd(d, end).get("ok", false)):
-			off += 4
-			continue
-		found.append({"offset": off, "size": size, "rate": int(shd["rate"]),
+		found.append({"offset": off, "size": exact, "rate": int(shd["rate"]),
 			"stereo": bool(shd["stereo"]), "samples": int(shd["samples"]),
 			"seconds": float(shd["samples"]) / float(shd["rate"])})
-		off = end
+		# no header can start inside the data of this stream
+		taken = off + HEADER_SIZE + exact
+		off = taken
 	return {"ok": found.size() > 0, "streams": found}
 
 
@@ -287,9 +310,16 @@ static func import_file(path: String, out_dir: String) -> Dictionary:
 	var stem: String = path.get_file().get_basename()
 	var streams: Array = []
 	var whole: Dictionary = read_shd(d, 0)
-	if bool(whole.get("ok", false)) and HEADER_SIZE + data_size(whole) >= d.size() - 0x100:
-		# a single stream: the file is the header and its blocks
-		streams.append({"offset": 0, "size": data_size(whole), "rate": int(whole["rate"]),
+	var single := false
+	if bool(whole.get("ok", false)):
+		# a standalone stream is its header, its data and at most one block of DVD padding, and
+		# the padding is not followed by another header: otherwise this is a bank whose first
+		# stream happens to fit in a block
+		var need: int = HEADER_SIZE + data_exact(whole)
+		var tail: int = d.size() - need
+		single = tail >= 0 and tail < BUFF_ONE and not bool(read_shd(d, need).get("ok", false))
+	if single:
+		streams.append({"offset": 0, "size": data_exact(whole), "rate": int(whole["rate"]),
 			"stereo": bool(whole["stereo"]), "samples": int(whole["samples"])})
 		res["kind"] = "stream"
 	else:
@@ -324,4 +354,163 @@ static func import_file(path: String, out_dir: String) -> Dictionary:
 	res["seconds"] = total
 	res["rate"] = int(streams[0]["rate"])
 	res["stereo"] = bool(streams[0]["stereo"])
+	return res
+
+
+## The stream index of a `.hed` and the bank it points into (`bio4str.hed` + `bio4bgm.sbb`). Two
+## tables sit at the top of the .hed, each entry is a whole 0x80-byte CAPDSP header, and the
+## payload is in the bank at the ARAM address the header carries at +0x1C (`snd_drv.h:73`
+## `u32 offset; // 0x1C ARAM buffer address`): in a bank file that address is a file offset.
+static func stream_table(hed: PackedByteArray, table_index: int = 0) -> Dictionary:
+	var res := {"ok": false, "error": "", "count": 0, "table_at": 0, "streams": []}
+	if table_index < 0 or table_index > 1 or hed.size() < 8:
+		res["error"] = "no table %d" % table_index
+		return res
+	var table_at: int = be32(hed, table_index * 4)
+	if table_at + 8 > hed.size():
+		res["error"] = "table 0x%x outside the index" % table_at
+		return res
+	var count: int = be32(hed, table_at)
+	var head: int = be32(hed, table_at + 4)
+	var base: int = table_at + head
+	var out: Array = []
+	for i in count:
+		var p: int = base + i * 4
+		if p + 4 > hed.size():
+			break
+		var rel: int = be32(hed, p)
+		if rel == 0:
+			break
+		var at: int = base + rel
+		if at + HEADER_SIZE > hed.size():
+			continue
+		var shd: Dictionary = read_shd(hed, at)
+		if not bool(shd.get("ok", false)):
+			continue
+		var nib: int = int(shd["nibbles"])
+		# snd_str0.cpp reads whole 0x4000-sample frames plus one frame of slack, doubled for stereo
+		@warning_ignore("integer_division")
+		var size: int = (((nib / 2) / 0x4000) * 0x4000 + 0x4000) * 2
+		out.append({"index": i, "header_at": at, "aram": int(shd["aram"]), "size": size,
+			"rate": int(shd["rate"]), "samples": int(shd["samples"]),
+			"stereo": bool(shd["stereo"]),
+			"seconds": float(shd["samples"]) / float(shd["rate"])})
+	res["ok"] = out.size() > 0
+	res["count"] = count
+	res["table_at"] = table_at
+	res["streams"] = out
+	return res
+
+
+## Decodes the streams of a `.hed` + bank pair into WAV, one file per stream. `only` stops after
+## that many streams, which is what a probe wants.
+static func import_pair(hed_path: String, data_path: String, out_dir: String,
+		table_index: int = 0, only: int = 0) -> Dictionary:
+	var res := {"ok": false, "error": "", "kind": "pair", "streams": 0, "files": [],
+		"seconds": 0.0, "rate": 0, "size": 0}
+	var hed: PackedByteArray = FileAccess.get_file_as_bytes(hed_path)
+	var bank: PackedByteArray = FileAccess.get_file_as_bytes(data_path)
+	if hed.is_empty() or bank.is_empty():
+		res["error"] = "cannot read %s or %s" % [hed_path.get_file(), data_path.get_file()]
+		return res
+	var tab: Dictionary = stream_table(hed, table_index)
+	if not bool(tab.get("ok", false)):
+		res["error"] = "no streams in %s" % hed_path.get_file()
+		return res
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+	var stem: String = data_path.get_file().get_basename()
+	var total := 0.0
+	var i := 0
+	for s in tab["streams"]:
+		if only > 0 and i >= only:
+			break
+		var at: int = int(s["aram"])
+		var size: int = int(s["size"])
+		if at < 0 or at + size > bank.size():
+			res["error"] = "stream %d: %d bytes at 0x%x outside the bank" % [i, size, at]
+			return res
+		var buf: PackedByteArray = hed.slice(int(s["header_at"]), int(s["header_at"]) + HEADER_SIZE)
+		buf.append_array(bank.slice(at, at + size))
+		var shd: Dictionary = read_shd(buf, 0)
+		var pcm: Dictionary = decode(buf, 0, shd)
+		if not bool(pcm.get("ok", false)):
+			res["error"] = "stream %d: %s" % [i, String(pcm.get("error", ""))]
+			return res
+		var name: String = "%s_t%d_%03d.wav" % [stem, table_index, i]
+		var wav: PackedByteArray = to_wav(pcm["left"], pcm["right"], int(pcm["rate"]))
+		var out := FileAccess.open(out_dir.path_join(name), FileAccess.WRITE)
+		if out == null:
+			res["error"] = "cannot write %s" % out_dir.path_join(name)
+			return res
+		out.store_buffer(wav)
+		out.close()
+		res["files"].append(name)
+		res["size"] = int(res["size"]) + wav.size()
+		total += float(int(pcm["samples"])) / float(int(pcm["rate"]))
+		i += 1
+	res["ok"] = true
+	res["streams"] = i
+	res["seconds"] = total
+	res["rate"] = int(tab["streams"][0]["rate"])
+	return res
+
+
+## Every `.hed` stream index of a folder, decoded from whichever bank in that folder holds all of
+## its streams. `bio4str.hed` carries two tables — the 64 of `bio4bgm.sbb` and the 240 of
+## `bio4evt.sbb` — and which is which is read off the ARAM addresses, not off the file names:
+## a table whose streams do not all fit a bank belongs to another one.
+static func import_pair_folder(folder: String, out_dir: String, only: int = 0) -> Dictionary:
+	var res := {"ok": false, "error": "", "streams": 0, "files": [], "seconds": 0.0,
+		"rate": 0, "size": 0, "banks": []}
+	var dir := DirAccess.open(folder)
+	if dir == null:
+		res["error"] = "cannot open %s" % folder
+		return res
+	var names: PackedStringArray = dir.get_files()
+	var banks: Array = []
+	for f in names:
+		if f.get_extension().to_lower() == "sbb":
+			banks.append(f)
+	var total := 0.0
+	var tables := 0
+	for f in names:
+		if f.get_extension().to_lower() != "hed":
+			continue
+		var hed_path: String = folder.path_join(f)
+		var hed: PackedByteArray = FileAccess.get_file_as_bytes(hed_path)
+		if hed.is_empty():
+			continue
+		for ti in 2:
+			var tab: Dictionary = stream_table(hed, ti)
+			if not bool(tab.get("ok", false)):
+				continue
+			tables += 1
+			for b in banks:
+				var bank_path: String = folder.path_join(String(b))
+				var bank: PackedByteArray = FileAccess.get_file_as_bytes(bank_path)
+				if bank.is_empty():
+					continue
+				var fits := true
+				for s in tab["streams"]:
+					if int(s["aram"]) + int(s["size"]) > bank.size():
+						fits = false
+						break
+				if not fits:
+					continue
+				var one: Dictionary = import_pair(hed_path, bank_path, out_dir, ti, only)
+				if not bool(one.get("ok", false)):
+					res["error"] = String(one.get("error", ""))
+					return res
+				res["streams"] = int(res["streams"]) + int(one["streams"])
+				res["size"] = int(res["size"]) + int(one["size"])
+				res["rate"] = int(one["rate"])
+				total += float(one["seconds"])
+				res["files"].append_array(one["files"])
+				res["banks"].append("%s table %d -> %s" % [f, ti, String(b)])
+				break
+	res["ok"] = int(res["streams"]) > 0
+	if not bool(res["ok"]) and String(res["error"]) == "":
+		res["error"] = "no .hed table whose streams fit a bank in %s (%d table(s) seen)" % [
+			folder.get_file(), tables]
+	res["seconds"] = total
 	return res

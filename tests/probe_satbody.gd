@@ -52,6 +52,7 @@ func _run() -> void:
 				var shape: ConcavePolygonShape3D = cs.shape
 				var f: PackedVector3Array = shape.get_faces()
 				var box: AABB = _faces_box(f)
+				@warning_ignore("integer_division")
 				print("C %s body=%s shape=%s faces=%d box_pos=%s box_size=%s" % [
 					tag, body.name, shape.get_class(), f.size() / 3,
 					_v(box.position), _v(box.size)])

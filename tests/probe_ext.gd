@@ -9,7 +9,7 @@ func dump(tag: String, data: PackedByteArray) -> void:
 		print("%s: %s" % [tag, m.get("error")])
 		return
 	var heads: Array = m.get("heads", [])
-	var maxb := -1
+	var _maxb := -1
 	for bone in m.get("bones_all", []):
 		pass
 	var maxw := -1

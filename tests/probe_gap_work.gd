@@ -64,8 +64,10 @@ func _walk(n: Node, out: Dictionary) -> void:
 				var arr: Array = mi.mesh.surface_get_arrays(s)
 				var idx: Variant = arr[Mesh.ARRAY_INDEX]
 				if idx != null:
+					@warning_ignore("integer_division")
 					t += (idx as PackedInt32Array).size() / 3
 				else:
+					@warning_ignore("integer_division")
 					t += (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 		out[String(n.name)] = t
 		var g: Vector3 = mi.global_transform.origin

@@ -20,7 +20,7 @@ func _initialize() -> void:
 			continue
 		var tbl: int = int(smd.get("tpl_table", 0))
 		var base: int = tbl + P.be_u32(data, tbl)
-		var n: int = P.be_u32(data, base + 4)
+		var _n: int = P.be_u32(data, base + 4)
 		var darr: int = P.be_u32(data, base + 8)
 		for idx in BLACK:
 			var d: int = base + darr + idx * 8
@@ -28,15 +28,18 @@ func _initialize() -> void:
 			var h: int = P.be_u16(data, th)
 			var w: int = P.be_u16(data, th + 2)
 			var dofs: int = base + P.be_u32(data, th + 8)
+			@warning_ignore("integer_division")
 			var sz: int = w * h / 2
 			var words: Dictionary = {}
 			var zero := 0
+			@warning_ignore("integer_division")
 			for k in mini(sz, 4096) / 4:
 				var v: int = P.be_u32(data, dofs + k * 4)
 				words[v] = int(words.get(v, 0)) + 1
 				if v == 0:
 					zero += 1
 			var top: Array = words.keys()
+			@warning_ignore("integer_division")
 			print("BLACK %d %dx%d size=%d distinct=%d zero=%d/%d sample=%s" % [idx, w, h, sz, words.size(),
 					zero, mini(sz, 4096) / 4, str(top.slice(0, 4))])
 		break

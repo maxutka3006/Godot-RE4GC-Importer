@@ -41,6 +41,7 @@ func _go() -> void:
 					order[i] = i
 			else:
 				order = idx
+			@warning_ignore("integer_division")
 			for t in order.size() / 3:
 				var i0 := order[t * 3]
 				var i1 := order[t * 3 + 1]

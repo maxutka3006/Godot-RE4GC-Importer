@@ -86,6 +86,7 @@ static func base_size(fmt: int, w: int, h: int) -> int:
 	if t.x == 0:
 		return 0
 	var tile_bytes := 64 if fmt == FMT_RGBA8 else 32
+	@warning_ignore("integer_division")
 	return ((w + t.x - 1) / t.x) * ((h + t.y - 1) / t.y) * tile_bytes
 
 
@@ -234,9 +235,11 @@ static func _i4(d: PackedByteArray, w: int, h: int, img: Image) -> void:
 		for tx in range(0, w, 8):
 			# one 8x8 tile: 32 bytes, two nibbles per byte, row-major
 			for k in 64:
+				@warning_ignore("integer_division")
 				var b: int = d[n * 32 + k / 2]
 				var v: int = (b >> 4) if (k % 2) == 0 else (b & 0x0F)
 				var x := tx + (k % 8)
+				@warning_ignore("integer_division")
 				var y := ty + (k / 8)
 				if x < w and y < h:
 					# intensity, not opacity: the reference decoder fills all four channels with it
@@ -252,6 +255,7 @@ static func _i8(d: PackedByteArray, w: int, h: int, img: Image) -> void:
 			# one 8x4 tile: 32 bytes, one intensity byte per texel
 			for k in 32:
 				var x := tx + (k % 8)
+				@warning_ignore("integer_division")
 				var y := ty + (k / 8)
 				if x < w and y < h:
 					var v: int = d[n * 32 + k]
@@ -266,6 +270,7 @@ static func _ia4(d: PackedByteArray, w: int, h: int, img: Image) -> void:
 			# one 8x4 tile: 32 bytes, the intensity in the high nibble, the alpha in the low one
 			for k in 32:
 				var x := tx + (k % 8)
+				@warning_ignore("integer_division")
 				var y := ty + (k / 8)
 				if x < w and y < h:
 					var b: int = d[n * 32 + k]
@@ -284,6 +289,7 @@ static func _ia8(d: PackedByteArray, w: int, h: int, img: Image) -> void:
 				var a: int = d[n * 32 + k * 2]
 				var i: int = d[n * 32 + k * 2 + 1]
 				var x := tx + (k % 4)
+				@warning_ignore("integer_division")
 				var y := ty + (k / 4)
 				if x < w and y < h:
 					img.set_pixel(x, y, Color8(i, i, i, a))
@@ -297,6 +303,7 @@ static func _rgb565(d: PackedByteArray, w: int, h: int, img: Image) -> void:
 			# one 4x4 tile: 32 bytes, one big-endian 5-6-5 word per texel
 			for k in 16:
 				var x := tx + (k % 4)
+				@warning_ignore("integer_division")
 				var y := ty + (k / 4)
 				if x < w and y < h:
 					img.set_pixel(x, y, _rgb565_color(be16(d, n * 32 + k * 2)))
@@ -310,6 +317,7 @@ static func _rgb5a3(d: PackedByteArray, w: int, h: int, img: Image) -> void:
 			# one 4x4 tile: 32 bytes, one word per texel, the top bit picks 5-5-5 or 3-4-4-4
 			for k in 16:
 				var x := tx + (k % 4)
+				@warning_ignore("integer_division")
 				var y := ty + (k / 4)
 				if x < w and y < h:
 					img.set_pixel(x, y, _rgb5a3_color(be16(d, n * 32 + k * 2)))
@@ -323,6 +331,7 @@ static func _rgba8(d: PackedByteArray, w: int, h: int, img: Image) -> void:
 			# one 4x4 tile: 64 bytes, first the (alpha, red) pairs of all 16 texels, then (green, blue)
 			for k in 16:
 				var x := tx + (k % 4)
+				@warning_ignore("integer_division")
 				var y := ty + (k / 4)
 				if x < w and y < h:
 					var o := n * 64 + k * 2
@@ -344,9 +353,11 @@ static func _indexed(d: PackedByteArray, w: int, h: int, img: Image, bits: int, 
 			for ty in range(0, h, 8):
 				for tx in range(0, w, 8):
 					for k in 64:
+						@warning_ignore("integer_division")
 						var b: int = d[n * 32 + k / 2]
 						var idx: int = (b >> 4) if (k % 2) == 0 else (b & 0x0F)
 						var x := tx + (k % 8)
+						@warning_ignore("integer_division")
 						var y := ty + (k / 8)
 						if x < w and y < h:
 							img.set_pixel(x, y, pal[idx] if idx < pal.size() else clear)
@@ -358,6 +369,7 @@ static func _indexed(d: PackedByteArray, w: int, h: int, img: Image, bits: int, 
 					for k in 32:
 						var idx: int = d[n8 * 32 + k]
 						var x := tx + (k % 8)
+						@warning_ignore("integer_division")
 						var y := ty + (k / 8)
 						if x < w and y < h:
 							img.set_pixel(x, y, pal[idx] if idx < pal.size() else clear)
@@ -370,6 +382,7 @@ static func _indexed(d: PackedByteArray, w: int, h: int, img: Image, bits: int, 
 						# a C14X2 texel is 14 bits wide: the two top bits are not an index
 						var idx := be16(d, n16 * 32 + k * 2) & 0x3FFF
 						var x := tx + (k % 4)
+						@warning_ignore("integer_division")
 						var y := ty + (k / 4)
 						if x < w and y < h:
 							img.set_pixel(x, y, pal[idx] if idx < pal.size() else clear)
@@ -377,7 +390,9 @@ static func _indexed(d: PackedByteArray, w: int, h: int, img: Image, bits: int, 
 
 
 static func _cmpr(d: PackedByteArray, w: int, h: int, img: Image) -> void:
+	@warning_ignore("integer_division")
 	var cols := (w + 7) / 8
+	@warning_ignore("integer_division")
 	var rows := (h + 7) / 8
 	var n := 0
 	for ty in rows:
@@ -389,6 +404,7 @@ static func _cmpr(d: PackedByteArray, w: int, h: int, img: Image) -> void:
 				var c1 := be16(d, o + 2)
 				var pal := _palette(c0, c1)
 				var bx := tx * 8 + (b % 2) * 4
+				@warning_ignore("integer_division")
 				var by := ty * 8 + (b / 2) * 4
 				for row in 4:
 					var byte: int = d[o + 4 + row]
@@ -418,6 +434,7 @@ static func encode(fmt: int, img: Image) -> PackedByteArray:
 		for tx in range(0, w, t.x):
 			for k in t.x * t.y:
 				var x := tx + (k % t.x)
+				@warning_ignore("integer_division")
 				var y := ty + (k / t.x)
 				var c := img.get_pixel(x, y)
 				var o := n * (64 if fmt == FMT_RGBA8 else 32)
@@ -425,8 +442,10 @@ static func encode(fmt: int, img: Image) -> PackedByteArray:
 					FMT_I4:
 						var v := int(c.r8) >> 4
 						if (k % 2) == 0:
+							@warning_ignore("integer_division")
 							out[o + k / 2] = v << 4
 						else:
+							@warning_ignore("integer_division")
 							out[o + k / 2] = out[o + k / 2] | v
 					FMT_I8:
 						out[o + k] = int(c.r8)

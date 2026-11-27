@@ -57,6 +57,7 @@ func _measure(mesh: Mesh, nm: String) -> Dictionary:
 				box = box.expand(p)
 		if idx == null:
 			continue
+		@warning_ignore("integer_division")
 		var n: int = (idx as PackedInt32Array).size() / 3
 		for t in n:
 			var a: Vector3 = v[idx[t * 3]]

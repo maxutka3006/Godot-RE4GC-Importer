@@ -15,6 +15,7 @@ func _initialize() -> void:
 			continue
 		var img: Image = (t as Texture2D).get_image()
 		var sz: Vector2i = img.get_size()
+		@warning_ignore("integer_division")
 		var c: Color = img.get_pixel(sz.x / 2, sz.y / 2)
 		print("S%d %dx%d c=(%.3f,%.3f,%.3f,%.3f)" % [i, sz.x, sz.y, c.r, c.g, c.b, c.a])
 	print("DONE")

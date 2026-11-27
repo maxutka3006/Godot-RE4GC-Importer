@@ -74,6 +74,7 @@ func _go() -> void:
 						Vector2i(int(b.x * w), int((1.0 - b.y) * h)), Color(1, 0, 1, 1))
 			t += 3
 		over.save_png(OUT + "s14_uvover.png")
+		@warning_ignore("integer_division")
 		print("S s14 tris=%d big=%d" % [t / 3, big])
 
 	for mode in ["as_is", "swap", "div16", "div1024", "half"]:
@@ -102,6 +103,7 @@ func _go() -> void:
 			areas.append(absf((b2 - a2).cross(c2 - a2)) * 0.5)
 			t2 += 3
 		areas.sort()
+		@warning_ignore("integer_division")
 		var med: float = areas[areas.size() / 2] if areas.size() > 0 else 0.0
 		print("S s14 %s median=%.5f max=%.4f" % [mode, med, areas[areas.size() - 1] if areas.size() > 0 else 0.0])
 	quit()

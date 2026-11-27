@@ -8,7 +8,7 @@ const PATH := "/home/user/workspace/re4data/St1/r101.das"
 
 
 func _initialize() -> void:
-	var st: Dictionary = SL.load_stage(PATH)
+	var _st: Dictionary = SL.load_stage(PATH)
 	var das: Dictionary = RS.P.open_container(PATH)
 	var ents: Array = das.get("entries", [])
 	print("B entries=", ents.size())

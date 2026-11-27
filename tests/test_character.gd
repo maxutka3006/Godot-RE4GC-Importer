@@ -15,7 +15,7 @@ func _initialize() -> void:
 		return
 	print("entry keys: ", ents[0].keys())
 	var f := FileAccess.open(path, FileAccess.READ)
-	var raw: PackedByteArray = f.get_buffer(f.get_length())
+	var _raw: PackedByteArray = f.get_buffer(f.get_length())
 	f.close()
 
 	var bins: Array = []

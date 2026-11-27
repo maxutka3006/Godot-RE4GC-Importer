@@ -56,6 +56,7 @@ func _initialize() -> void:
 			var idx := PackedInt32Array()
 			if raw != null:
 				idx = raw
+			@warning_ignore("integer_division")
 			var ntri: int = int(idx.size() / 3) if idx.size() > 0 else int(verts.size() / 3)
 			for t in ntri:
 				var ia: int

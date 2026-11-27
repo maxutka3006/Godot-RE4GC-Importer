@@ -21,7 +21,7 @@ func _initialize() -> void:
 			if o + 0x38 > b.size():
 				break
 			var fl: float = _be(b, o + 0x0C)
-			var hgt: float = _be(b, o + 0x10)
+			var _hgt: float = _be(b, o + 0x10)
 			var pts: Array = []
 			var ok := true
 			for j in range(4):
@@ -50,7 +50,9 @@ func _initialize() -> void:
 	floors.sort()
 	print("F quads=%d skipped=%d" % [sizes.size(), skipped])
 	print("F bbox x=%.1f..%.1f m  z=%.1f..%.1f m" % [lo.x / 1000.0, hi.x / 1000.0, lo.y / 1000.0, hi.y / 1000.0])
+	@warning_ignore("integer_division")
 	print("F total area=%.1f m2  median=%.2f m2  max=%.2f m2  min=%.3f m2" % [total / 1e6, sizes[sizes.size() / 2], sizes[sizes.size() - 1], sizes[0]])
+	@warning_ignore("integer_division")
 	print("F floor m: min=%.2f max=%.2f median=%.2f" % [floors[0], floors[floors.size() - 1], floors[floors.size() / 2]])
 	quit(0)
 

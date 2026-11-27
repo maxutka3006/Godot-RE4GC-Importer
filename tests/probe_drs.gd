@@ -1,25 +1,30 @@
 extends SceneTree
-## Every entry of pl00.drs / em10.drs: index, name, size and whether it is a BIN or a TPL.
+## What a model archive carries: the tag histogram and every entry, so a sound bank inside
+## pl00.drs can be told apart from a texture or an animation table.
+const P = preload("res://re4/RE4BinaryParser.gd")
 
-const EXT := preload("res://re4/ExternalBins.gd")
-const MB := preload("res://re4/MeshBuilder.gd")
-const TP := preload("res://re4/TplTexture.gd")
+
+func _collect(c, out: Dictionary) -> void:
+	for e in c.get("entries", []):
+		var t := String(e.get("tag", "?"))
+		out[t] = int(out.get(t, 0)) + 1
+		if e.has("entries"):
+			_collect(e, out)
 
 
 func _initialize() -> void:
-	var ext = EXT.new("res://../re4data/Evd")
-	for arch in ["em/pl00.drs", "em/em10.drs"]:
-		var ents: Array = ext.archive(arch)
-		print("== %s entries=%d" % [arch, ents.size()])
-		for i in ents.size():
-			var e: Dictionary = ents[i]
-			var d: PackedByteArray = e.get("data", PackedByteArray())
-			var line := "%2d %-14s %7d" % [i, String(e.get("name", "?")), d.size()]
-			var m: Dictionary = MB.parse(d)
-			if m.get("ok", false):
-				line += " BIN parts=%d vtx=%d ntex=%d" % [(m.parts as Array).size(), (m.vtx as PackedInt32Array).size() / 4, int(m.get("n_tex", 0))]
-			else:
-				var t: Array = TP.palette_textures(d)
-				if not t.is_empty():
-					line += " TPL n=%d" % t.size()
-			print(line)
+	for p in ["/home/user/workspace/re4data/em/pl00.drs", "/home/user/workspace/re4data/em/em10.drs"]:
+		var c: Dictionary = P.open_container(p)
+		var tags := {}
+		_collect(c, tags)
+		var keys := tags.keys()
+		keys.sort()
+		var line: Array = []
+		for k in keys:
+			line.append("%s=%d" % [k, tags[k]])
+		print("D %s ok=%s entries=%d tags={%s}" % [p.get_file(), str(c.get("ok", false)),
+			int(c.get("entries", []).size()), " ".join(line)])
+		for e in c.get("entries", []):
+			print("D   %s tag=%s size=%d" % [String(e.get("name", "?")), String(e.get("tag", "?")),
+				int(e.get("size", 0))])
+	quit()

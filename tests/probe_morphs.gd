@@ -37,7 +37,7 @@ func _go() -> void:
 		quit()
 		return
 	var head: Transform3D = sk.get_bone_global_pose(64)
-	var hi: Transform3D = head.affine_inverse()
+	var _hi: Transform3D = head.affine_inverse()
 	var meshes := 0
 	for n in _all(w):
 		if not (n is MeshInstance3D):

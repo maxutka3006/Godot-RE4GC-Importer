@@ -38,7 +38,9 @@ func _run() -> void:
 			if im != null:
 				im = im.duplicate()
 				im.convert(Image.FORMAT_RGBA8)
+				@warning_ignore("integer_division")
 				var sx: int = maxi(1, im.get_width() / 24)
+				@warning_ignore("integer_division")
 				var sy: int = maxi(1, im.get_height() / 24)
 				var tot := 0.0
 				var n := 0

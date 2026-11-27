@@ -42,11 +42,13 @@ func _scan(path: String) -> void:
 		var w: int = P.be_u16(data, th + 2)
 		var fmt: int = P.be_u32(data, th + 4)
 		var dofs: int = base + P.be_u32(data, th + 8)
+		@warning_ignore("integer_division")
 		var sz: int = w * h / 2
 		if dofs + 8 > data.size() or sz < 16:
 			continue
 		var same := true
 		var k := 0
+		@warning_ignore("integer_division")
 		while k < sz / 4:
 			var want: int = 1 if k % 2 == 0 else 0
 			if P.be_u32(data, dofs + k * 4) != want:
@@ -57,6 +59,7 @@ func _scan(path: String) -> void:
 			filler.append(i)
 		var allzero := true
 		var q := 0
+		@warning_ignore("integer_division")
 		while q < sz / 4:
 			if P.be_u32(data, dofs + q * 4) != 0:
 				allzero = false
@@ -66,6 +69,7 @@ func _scan(path: String) -> void:
 			zero.append(i)
 		if i in WATCH:
 			var distinct: Dictionary = {}
+			@warning_ignore("integer_division")
 			for m in mini(sz, 8192) / 4:
 				distinct[P.be_u32(data, dofs + m * 4)] = true
 			print(" T%02d %dx%d fmt=%d head=%08x %08x distinct=%d" % [i, w, h, fmt,

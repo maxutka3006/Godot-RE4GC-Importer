@@ -9,7 +9,7 @@ func _initialize() -> void:
 	var res: Dictionary = RS.build(st, {"textures": true})
 	var ids: Array = (res.get("stats", {}) as Dictionary).get("stub_ids", [])
 	print("STUBS ", ids)
-	var seen := {}
+	var _seen := {}
 	var pal: Array = st.get("room_pal", [])
 	for i in pal.size():
 		var t: Variant = pal[i]

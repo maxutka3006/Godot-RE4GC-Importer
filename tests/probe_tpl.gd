@@ -42,7 +42,9 @@ func _go() -> void:
 		var rl := 1.0
 		var rh := 0.0
 		if img != null:
+			@warning_ignore("integer_division")
 			for y in range(0, img.get_height(), maxi(1, img.get_height() / 16)):
+				@warning_ignore("integer_division")
 				for x in range(0, img.get_width(), maxi(1, img.get_width() / 16)):
 					var c: Color = img.get_pixel(x, y)
 					lo = minf(lo, c.a)

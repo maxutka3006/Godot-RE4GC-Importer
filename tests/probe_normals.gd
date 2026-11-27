@@ -31,6 +31,7 @@ func _initialize() -> void:
 			var nrm: PackedInt32Array = m["nrm"]
 			var z := 0
 			var t := 0
+			@warning_ignore("integer_division")
 			for i in range(nrm.size() / 4):
 				t += 1
 				if nrm[i * 4] == 0 and nrm[i * 4 + 1] == 0 and nrm[i * 4 + 2] == 0:

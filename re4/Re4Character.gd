@@ -377,14 +377,14 @@ static func add_root_motion(a: Animation, motion, node_path: String, f_first: in
 					offset + motion.sample_vec(j_pos, float(f)) * MM - p0)
 		made += 1
 	if j_rot >= 0:
-		var tr: int = int(tracks.get("rot", -1))
-		if tr < 0:
-			tr = a.add_track(Animation.TYPE_ROTATION_3D)
-			a.track_set_path(tr, NodePath(node_path + ":quaternion"))
-			a.track_set_interpolation_type(tr, Animation.INTERPOLATION_LINEAR)
-			tracks["rot"] = tr
+		var ri: int = int(tracks.get("rot", -1))
+		if ri < 0:
+			ri = a.add_track(Animation.TYPE_ROTATION_3D)
+			a.track_set_path(ri, NodePath(node_path + ":quaternion"))
+			a.track_set_interpolation_type(ri, Animation.INTERPOLATION_LINEAR)
+			tracks["rot"] = ri
 		for f in range(lo, hi + 1):
-			a.rotation_track_insert_key(tr, t_at_first + float(f - lo) / fps,
+			a.rotation_track_insert_key(ri, t_at_first + float(f - lo) / fps,
 					FM.rot_matrix(motion.sample_vec(j_rot, float(f))).get_rotation_quaternion())
 		made += 1
 	return made

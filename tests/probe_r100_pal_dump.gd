@@ -37,7 +37,9 @@ func _initialize() -> void:
 			var acc := 0.0
 			var aa := 0.0
 			var n := 0
+			@warning_ignore("integer_division")
 			for y in range(0, h, maxi(1, h / 16)):
+				@warning_ignore("integer_division")
 				for x in range(0, w, maxi(1, w / 16)):
 					var cc: Color = img.get_pixel(x, y)
 					acc += (cc.r + cc.g + cc.b) / 3.0

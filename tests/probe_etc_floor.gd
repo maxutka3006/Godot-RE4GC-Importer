@@ -72,6 +72,7 @@ func _rast(arrays: Array, mi: MeshInstance3D, grid: Dictionary, min_ny: float) -
 	if raw_i != null:
 		idx = raw_i
 	var xf := mi.global_transform
+	@warning_ignore("integer_division")
 	var n: int = idx.size() / 3 if idx.size() > 0 else verts.size() / 3
 	for t in n:
 		var a: Vector3

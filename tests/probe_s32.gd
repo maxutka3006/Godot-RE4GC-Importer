@@ -85,7 +85,7 @@ func _go() -> void:
 	for si in mesh.get_surface_count():
 		var m: Material = mesh.surface_get_material(si)
 		if m is BaseMaterial3D:
-			var t: Texture2D = (m as BaseMaterial3D).albedo_texture
+			var _t: Texture2D = (m as BaseMaterial3D).albedo_texture
 			if si == 32:
 				body.set_surface_override_material(si, flat)
 				print("Q flat s%d" % si)

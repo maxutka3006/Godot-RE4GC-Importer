@@ -31,6 +31,7 @@ func _run() -> void:
 		total += 1
 		var arr: Array = mesh.surface_get_arrays(0)
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		@warning_ignore("integer_division")
 		var tris: int = idx.size() / 3 if idx.size() > 0 else 0
 		var box: AABB = mi.global_transform * mesh.get_aabb()
 		var c: Vector3 = box.get_center() * 0.001

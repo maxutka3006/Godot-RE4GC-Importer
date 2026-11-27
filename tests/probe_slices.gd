@@ -16,6 +16,7 @@ func _initialize() -> void:
 				print("  smd#%d tpl_table=%d none" % [int(sm["index"]), tbl])
 				continue
 			var first: int = P.be_u32(data, tbl)
+			@warning_ignore("integer_division")
 			var n: int = first / 4
 			print("  smd#%d tpl_table=%d slices=%d pal_now=%d" % [int(sm["index"]), tbl, n, (sm["palette"] as Array).size()])
 			for i in n:

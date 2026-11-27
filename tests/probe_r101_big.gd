@@ -19,7 +19,7 @@ func _initialize() -> void:
 		print("BIG %s area=%.0f size=(%.1f,%.1f,%.1f) centre=(%.1f,%.1f,%.1f) surf=%d tex=%d" % [
 				r["name"], r["area"], r["size"].x, r["size"].y, r["size"].z,
 				r["centre"].x, r["centre"].y, r["centre"].z, r["surf"], r["tex"]])
-	var c := Vector3(0.0, 0.0, 0.0)
+	var _c := Vector3(0.0, 0.0, 0.0)
 	print("DONE")
 	quit()
 

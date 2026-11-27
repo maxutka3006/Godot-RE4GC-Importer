@@ -1,27 +1,50 @@
 extends SceneTree
-## Every visibility key the whole-event animation writes for the Ganado.
+## Which heads exist in the r100s03 event scene and when each one is on screen. The first cut may
+## belong to the Ganado alone, so a head shot has to seek into a cut where the player is drawn.
 
 const EI = preload("res://re4/EvdImporter.gd")
 const EVD := "/home/user/workspace/re4data/Evd/r100s03.evd"
 
 
 func _initialize() -> void:
-	_go()
+	await _run()
 
 
-func _go() -> void:
+func _run() -> void:
 	var imp = EI.new()
-	var ev: Dictionary = imp.build_event_scene(EVD, {"characters": true, "room": ""})
+	var ev: Dictionary = imp.build_event_scene(EVD, {"characters": true, "filters": false})
+	if not ev.get("ok", false):
+		print("V fail %s" % String(ev.get("error", "")))
+		quit()
+		return
 	var rn: Node3D = ev["root"]
+	root.add_child(rn)
 	var ap: AnimationPlayer = rn.find_child("AnimationPlayer", true, false)
-	var a: Animation = ap.get_animation("cuts")
-	print("V tracks=%d len=%.2f" % [a.get_track_count(), a.length])
-	for ti in a.get_track_count():
-		var p := String(a.track_get_path(ti))
-		if p.find("em1000") < 0 or p.find("visible") < 0:
-			continue
-		var s := p + " keys:"
-		for k in a.track_get_key_count(ti):
-			s += " %.3f=%s" % [a.track_get_key_time(ti, k), str(a.track_get_key_value(ti, k))]
-		print("V " + s)
+	ap.speed_scale = 0.0
+	ap.play("cuts")
+	print("V len=%.3f" % ap.current_animation_length)
+	var heads: Array = []
+	for n in rn.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if String(mi.name) == "head":
+			heads.append(mi)
+	print("V heads=%d" % heads.size())
+	var t := 0.0
+	while t <= ap.current_animation_length + 0.01:
+		ap.seek(t, true)
+		await process_frame
+		var parts: Array = []
+		for mi in heads:
+			var who := "?"
+			var p: Node = mi
+			while p != null:
+				if String(p.name).begins_with("pl") or String(p.name).begins_with("em"):
+					who = String(p.name)
+					break
+				p = p.get_parent()
+			var g: Vector3 = mi.global_position
+			parts.append("%s:%s(%.1f,%.1f,%.1f)" % [who, "on" if mi.is_visible_in_tree() else "off",
+					g.x, g.y, g.z])
+		print("V t=%5.1f %s" % [t, " ".join(parts)])
+		t += 2.0
 	quit()

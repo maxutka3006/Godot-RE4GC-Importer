@@ -46,6 +46,7 @@ func _initialize() -> void:
 				f[k] = int(f.get(k, 0)) + 1
 				var img: Image = TP.to_image(tx)
 				if img != null:
+					@warning_ignore("integer_division")
 					var col := img.get_pixel(img.get_width() / 2, img.get_height() / 2)
 					if 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b < 0.10:
 						blk += 1

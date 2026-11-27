@@ -18,7 +18,9 @@ func _mean(t) -> float:
 	var h: int = img.get_height()
 	var acc := 0.0
 	var n := 0
+	@warning_ignore("integer_division")
 	for y in range(0, h, maxi(1, h / 8)):
+		@warning_ignore("integer_division")
 		for x in range(0, w, maxi(1, w / 8)):
 			var c: Color = img.get_pixel(x, y)
 			acc += (c.r + c.g + c.b) / 3.0

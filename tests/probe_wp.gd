@@ -14,6 +14,7 @@ func _initialize() -> void:
 			if pl is Array:
 				for v in pl:
 					used[int(v)] = true
+					@warning_ignore("integer_division")
 					mx = maxi(mx, int(v) / 4 if str(typeof(v)) == "1" else int(v))
 			var pal = part.get("pal", [])
 			if pal is Array:

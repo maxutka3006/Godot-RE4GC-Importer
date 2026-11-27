@@ -51,6 +51,7 @@ func _run() -> void:
 			var arr: Array = mi.mesh.surface_get_arrays(i)
 			var idx = arr[Mesh.ARRAY_INDEX]
 			if idx != null:
+				@warning_ignore("integer_division")
 				tris += (idx as PackedInt32Array).size() / 3
 		all.append({"mi": mi, "name": str(mi.name), "c": box.get_center(), "s": s, "foot": foot, "tris": tris})
 

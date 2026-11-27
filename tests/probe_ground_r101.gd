@@ -27,7 +27,7 @@ func _initialize() -> void:
 				if aabb.size.y > 4.0 or aabb.size.x * aabb.size.z < 60.0:
 					continue
 				var mat: Material = m.surface_get_material(si)
-				var tid := -1
+				var _tid := -1
 				var tsz := ""
 				var mean := ""
 				if mat is StandardMaterial3D:
@@ -41,7 +41,9 @@ func _initialize() -> void:
 							var g := 0.0
 							var b := 0.0
 							var cnt := 0
+							@warning_ignore("integer_division")
 							for yy in range(0, img.get_height(), max(1, img.get_height() / 8)):
+								@warning_ignore("integer_division")
 								for xx in range(0, img.get_width(), max(1, img.get_width() / 8)):
 									var c := img.get_pixel(xx, yy)
 									r += c.r

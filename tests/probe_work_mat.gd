@@ -46,7 +46,9 @@ func _initialize() -> void:
 						var n := 0
 						var w: int = img.get_width()
 						var h: int = img.get_height()
+						@warning_ignore("integer_division")
 						for yy in range(0, h, maxi(1, h / 8)):
+							@warning_ignore("integer_division")
 							for xx in range(0, w, maxi(1, w / 8)):
 								var p: Color = img.get_pixel(xx, yy)
 								mean += (p.r + p.g + p.b) / 3.0

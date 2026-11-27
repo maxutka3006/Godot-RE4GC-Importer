@@ -24,6 +24,7 @@ func _walk(n: Node) -> void:
 					if t is ImageTexture:
 						var im: Image = (t as ImageTexture).get_image()
 						if im != null:
+							@warning_ignore("integer_division")
 							var c: Color = im.get_pixel(im.get_width() / 2, im.get_height() / 2)
 							samp = "(%.3f,%.3f,%.3f,%.3f) %dx%d" % [c.r, c.g, c.b, c.a, im.get_width(), im.get_height()]
 					fb = MB.flat_black(t)

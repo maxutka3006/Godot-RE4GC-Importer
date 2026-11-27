@@ -347,11 +347,17 @@ static func build(stage: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	# and the default: drawing both sets is what piles the extra bridges on top of each other.
 	stats.hidden_works = 0
 	var hide_ids: Array = []
+	# The two work numbers belong to r100's bridge sets and to nothing else: every other room in
+	# the game keeps ordinary scenery at 23 and 44. Measured on r120, the default was dropping
+	# work 23 (bin 23, -73.9, 0, -8.8) and work 44 (bin 31, -29.7, 1.0, -5.3) -- two pieces of the
+	# room's own art, gone with no option having asked for it. So the pick only applies to the room
+	# whose .das carries both sets, and every other room keeps all its works.
 	var variant := int(opts.get("bridge_variant", 0))
-	if variant == 0:
-		hide_ids = [23, 44]
-	elif variant == 1:
-		hide_ids = [37, 38]
+	if str(stage.get("room", "")) == "r100":
+		if variant == 0:
+			hide_ids = [23, 44]
+		elif variant == 1:
+			hide_ids = [37, 38]
 	for it in String(str(opts.get("hidden_works", ""))).split(",", false):
 		hide_ids.append(int(String(it).strip_edges()))
 	if not hide_ids.is_empty():
@@ -454,7 +460,9 @@ static func _mesh_signature(m: Mesh) -> String:
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		verts += v.size()
+		@warning_ignore("integer_division")
 		tris += (idx.size() if idx.size() > 0 else v.size()) / 3
+		@warning_ignore("integer_division")
 		var step: int = maxi(1, v.size() / 24)
 		var i: int = 0
 		while i < v.size():
@@ -800,7 +808,9 @@ static func _is_flat_black(t) -> bool:
 		return false
 	var w: int = img.get_width()
 	var h: int = img.get_height()
+	@warning_ignore("integer_division")
 	var sy: int = maxi(1, h / 8)
+	@warning_ignore("integer_division")
 	var sx: int = maxi(1, w / 8)
 	for y in range(0, h, sy):
 		for x in range(0, w, sx):
@@ -1419,6 +1429,7 @@ static func _sat_ground(stage: Dictionary, root: Node3D, stats: Dictionary, opts
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh.surface_set_material(0, mat)
+		@warning_ignore("integer_division")
 		tris += idx.size() / 3
 		if not want_mesh:
 			continue
@@ -1447,6 +1458,7 @@ static func _sat_ground(stage: Dictionary, root: Node3D, stats: Dictionary, opts
 		cs.shape = shape
 		body.add_child(cs)
 		root.add_child(body)
+		@warning_ignore("integer_division")
 		stats.sat_collision_faces = faces.size() / 3
 	if not want_mesh:
 		node.free()

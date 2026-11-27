@@ -27,7 +27,9 @@ const OP_QUADS := 0x80
 const OP_TRIANGLES := 0x90
 const OP_STRIP := 0x98
 const SHADOW_ALPHA := 0.55
+const SOFT_ALPHA_BLEND := 0.15           ## share of half-transparent texels above which a cut-out blends
 static var _vary_cache := {} ## strength of the baked ground shadows (material_untextured)
+static var _grad_cache := {} ## share of half-transparent texels, per texture
 const MM := 0.001                      ## the game works in millimetres, Godot here in metres
 ## cModel::CullMode (include/model.h:494, set from cSmxWork.CullMode): the game turns it into a
 ## GX cull mode in trans.cpp:1158 - 0 -> GX_CULL_BACK, 1 -> GX_CULL_FRONT, 2 -> GX_CULL_NONE.
@@ -78,7 +80,7 @@ static func parse(d: PackedByteArray) -> Dictionary:
 		return res
 	var p_head := be32(d, 0x00)
 	var x4 := be32(d, 0x04)
-	var x8 := be32(d, 0x08)
+	var _x8 := be32(d, 0x08)
 	var p_clr := be32(d, 0x0C)
 	var p_tex := be32(d, 0x10)
 	var p_weight := be32(d, 0x14)
@@ -341,6 +343,7 @@ static func triangles(part: Dictionary) -> Array:
 	var out: Array = []
 	for prim in part.prims:
 		var v: PackedInt32Array = prim.verts
+		@warning_ignore("integer_division")
 		var n := v.size() / 4
 		match prim.op:
 			OP_TRIANGLES:
@@ -372,13 +375,18 @@ static func census(mesh: Dictionary) -> Dictionary:
 	for part in mesh.get("parts", []):
 		c.n_poly = int(c.n_poly) + int(part.get("n_poly", 0))
 		for prim in part.get("prims", []):
+			@warning_ignore("integer_division")
 			var n: int = (prim.verts as PackedInt32Array).size() / 4
 			match int(prim.op):
 				OP_TRIANGLES:
+					@warning_ignore("integer_division")
 					c.tris = int(c.tris) + n / 3
+					@warning_ignore("integer_division")
 					c.tri_expanded = int(c.tri_expanded) + n / 3
 				OP_QUADS:
+					@warning_ignore("integer_division")
 					c.quads = int(c.quads) + n / 4
+					@warning_ignore("integer_division")
 					c.tri_expanded = int(c.tri_expanded) + (n / 4) * 2
 				OP_STRIP:
 					c.strips = int(c.strips) + 1
@@ -457,6 +465,7 @@ static func surface_arrays(mesh: Dictionary, part_index: int, bones: bool = fals
 							bn.append(b[0][k])
 							bw.append(b[1][k])
 			idx.append(at)
+	@warning_ignore("integer_division")
 	return {"vertices": verts, "normals": norms, "colors": cols, "uvs": uvs, "indices": idx,
 			"vids": vids,
 			"bones": bn, "weights": bw, "part": part_index, "tex_id": part.tex_id,
@@ -740,7 +749,17 @@ static func material_for(tex: Texture2D, part_flags: int = 0, cull_mode: int = C
 	# it passes every pixel - which is what filled the r120 frame with solid slabs and hid the cabin
 	# behind the car windows. Blended, it tints instead.
 	var veil: bool = _alpha_tint(m.albedo_texture)
-	if (part_flags & 0x04 or alpha_tex != null or alpha_ref > 0) and not veil:
+	var cut: bool = part_flags & 0x04 or alpha_tex != null or alpha_ref > 0
+	if cut and not veil and _alpha_gradient(m.albedo_texture):
+		# A cut-out painted with a soft brush: the lash card of ev0001 is 93 clear, 119 half
+		# transparent and 44 solid texels out of 256 samples, so a scissor at ref 0 keeps every
+		# half-transparent one and the silhouette comes out as stepped black combs. The game both
+		# tests and blends; Godot's scissor can only test, so the card blends, which restores the
+		# thin strokes the texture actually holds.
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.render_priority = priority
+	elif cut and not veil:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		# trans.cpp::alphaSetup compares GREATER/ref, and at 8-bit alpha that is strictly alpha > ref,
 		# so the cut keeps everything above ref/255. The old 0.5 was a guess and ate the soft parts
@@ -803,7 +822,9 @@ static func flat_black(tex: Texture2D) -> bool:
 			img = img.duplicate()
 			img.decompress()
 		black = true
+		@warning_ignore("integer_division")
 		for y in [0, img.get_height() / 4, img.get_height() / 2, img.get_height() * 3 / 4, img.get_height() - 1]:
+			@warning_ignore("integer_division")
 			for x in [0, img.get_width() / 4, img.get_width() / 2, img.get_width() * 3 / 4, img.get_width() - 1]:
 				var c: Color = img.get_pixel(x, y)
 				if c.r > 0.02 or c.g > 0.02 or c.b > 0.02:
@@ -817,6 +838,39 @@ static func flat_black(tex: Texture2D) -> bool:
 
 ## The baked shadow: unshaded black, blended, and it never writes depth, exactly as the original
 ## draws its ET04 shadow surface.
+## True when enough texels of the alpha channel sit strictly between clear and solid for a scissor
+## to turn them into blocks: a hard-cut mask has almost none, a card painted with a soft brush has
+## about a third of its texels that way.
+static func _alpha_gradient(tex: Texture2D) -> bool:
+	if tex == null:
+		return false
+	var key: int = tex.get_instance_id()
+	if _grad_cache.has(key):
+		return bool(_grad_cache[key])
+	var img: Image = tex.get_image()
+	var soft := false
+	if img != null and img.get_width() > 1 and img.get_height() > 1:
+		var n := 0
+		var half := 0
+		@warning_ignore("integer_division")
+		var sx: int = maxi(1, img.get_width() / 32)
+		@warning_ignore("integer_division")
+		var sy: int = maxi(1, img.get_height() / 32)
+		var y := 0
+		while y < img.get_height():
+			var x := 0
+			while x < img.get_width():
+				var a: float = img.get_pixel(x, y).a
+				n += 1
+				if a > 0.02 and a < 0.998:
+					half += 1
+				x += sx
+			y += sy
+		soft = n > 0 and float(half) / float(n) >= SOFT_ALPHA_BLEND
+	_grad_cache[key] = soft
+	return soft
+
+
 ## True when the mask actually carries a silhouette instead of a flat fill.
 static func _alpha_varies(tex: Texture2D) -> bool:
 	var key: int = tex.get_instance_id()
@@ -826,7 +880,9 @@ static func _alpha_varies(tex: Texture2D) -> bool:
 	var lo := 1.0
 	var hi := 0.0
 	if img != null and img.get_width() > 1 and img.get_height() > 1:
+		@warning_ignore("integer_division")
 		var sx: int = maxi(1, img.get_width() / 16)
+		@warning_ignore("integer_division")
 		var sy: int = maxi(1, img.get_height() / 16)
 		var y := 0
 		while y < img.get_height():
@@ -865,6 +921,7 @@ static func _alpha_tint(tex: Texture2D) -> bool:
 			img.decompress()
 		img.convert(Image.FORMAT_RGBA8)
 		if img.detect_alpha() != Image.ALPHA_NONE:
+			@warning_ignore("integer_division")
 			var step: int = maxi(1, img.get_width() / 32)
 			var lo := 1.0
 			var hi := 0.0
@@ -901,6 +958,7 @@ static func is_bright_veil(tex: Texture2D, alpha_tex: Texture2D = null) -> bool:
 		if img.is_compressed():
 			img.decompress()
 		img.convert(Image.FORMAT_RGBA8)
+		@warning_ignore("integer_division")
 		var step: int = maxi(1, img.get_width() / 32)
 		var sum := 0.0
 		var n := 0
@@ -946,6 +1004,7 @@ static func _alpha_soft(tex: Texture2D) -> bool:
 	if img != null and img.detect_alpha() != Image.ALPHA_NONE:
 		img = img.duplicate()
 		img.convert(Image.FORMAT_RGBA8)
+		@warning_ignore("integer_division")
 		var step: int = maxi(1, img.get_width() / 32)
 		var low := 0
 		var total := 0
@@ -990,7 +1049,7 @@ static func material_invisible() -> StandardMaterial3D:
 	return m
 
 
-static func material_shadow(cull: int, mask: Texture2D = null, thresh: float = 0.5, tint: Color = Color(0.0, 0.0, 0.0)) -> StandardMaterial3D:
+static func material_shadow(cull: int, mask: Texture2D = null, _thresh: float = 0.5, tint: Color = Color(0.0, 0.0, 0.0)) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
@@ -1018,7 +1077,7 @@ static func material_shadow(cull: int, mask: Texture2D = null, thresh: float = 0
 	return m
 
 
-static func material_untextured(s: Dictionary, cull: int, albedo: Color, shadow: bool = true) -> StandardMaterial3D:
+static func material_untextured(_s: Dictionary, cull: int, albedo: Color, shadow: bool = true) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = albedo
 	m.vertex_color_use_as_albedo = true

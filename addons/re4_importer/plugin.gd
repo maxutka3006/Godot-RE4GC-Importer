@@ -64,8 +64,13 @@ func _enter_tree() -> void:
 	add_tool_menu_item("RE4: Import model (.drs / .bin)…", _pick_model)
 	# The three below build nothing into a scene: they pull out what the archives hold and that a
 	# scene never shows — the sound streams, the interface palettes and the message font.
-	add_tool_menu_item("RE4: Import sound (.capdsp / .sbb / .snd)…", _pick_sound)
+	add_tool_menu_item("RE4: Import sound (.capdsp / .sbb)…", _pick_sound)
+	add_tool_menu_item("RE4: Import sound banks (a folder with .hed)…", _pick_soundbank)
+	add_tool_menu_item("RE4: Import door sounds (a folder with doorse.hed)…", _pick_doors)
+	add_tool_menu_item("RE4: Import MIDI sample banks (a folder with bio4midi.hed)…", _pick_midi)
+	add_tool_menu_item("RE4: Import screen sounds (a folder with .snd)…", _pick_screens)
 	add_tool_menu_item("RE4: Import GUI/HUD textures (.das / .dat)…", _pick_textures)
+	add_tool_menu_item("RE4: Import GUI textures (ss folder)…", _pick_ss)
 	add_tool_menu_item("RE4: Import message font (.fnt)…", _pick_font)
 	add_tool_menu_item("RE4: Import TPL textures (.tpl)…", _pick_tpl)
 	add_tool_menu_item("RE4: Import bitmap font (.tpl)…", _pick_tpl_font)
@@ -75,8 +80,13 @@ func _exit_tree() -> void:
 	remove_tool_menu_item("RE4: Import room (.das)…")
 	remove_tool_menu_item("RE4: Import event (.evd)…")
 	remove_tool_menu_item("RE4: Import model (.drs / .bin)…")
-	remove_tool_menu_item("RE4: Import sound (.capdsp / .sbb / .snd)…")
+	remove_tool_menu_item("RE4: Import sound (.capdsp / .sbb)…")
+	remove_tool_menu_item("RE4: Import sound banks (a folder with .hed)…")
+	remove_tool_menu_item("RE4: Import door sounds (a folder with doorse.hed)…")
+	remove_tool_menu_item("RE4: Import MIDI sample banks (a folder with bio4midi.hed)…")
+	remove_tool_menu_item("RE4: Import screen sounds (a folder with .snd)…")
 	remove_tool_menu_item("RE4: Import GUI/HUD textures (.das / .dat)…")
+	remove_tool_menu_item("RE4: Import GUI textures (ss folder)…")
 	remove_tool_menu_item("RE4: Import message font (.fnt)…")
 	remove_tool_menu_item("RE4: Import TPL textures (.tpl)…")
 	remove_tool_menu_item("RE4: Import bitmap font (.tpl)…")
@@ -99,11 +109,20 @@ func _pick_model() -> void:
 
 
 func _pick_sound() -> void:
-	_open_dialog("tool_sound", ["*.capdsp, *.sbb, *.snd ; RE4 stream or sound bank"])
+	# `*.snd` is not here: `ss/Cmn/title.snd` is a `cab6be20` container with its own tables,
+	# not a CAPDSP stream, and `Re4Sound.scan` finds nothing in it. The filter offers only
+	# what the reader can actually take.
+	_open_dialog("tool_sound", ["*.capdsp, *.sbb ; RE4 stream or sound bank"])
 
 
 func _pick_textures() -> void:
 	_open_dialog("tool_textures", ["*.das, *.dat ; RE4 archive with interface textures"])
+
+
+## The interface set is a tree of folders (`ss/Item`, `ss/Cmn`, `ss/Eng`), one archive per screen,
+## so this entry takes the folder itself and the PNGs of all of them come out in one run.
+func _pick_ss() -> void:
+	_open_dialog("tool_ss", [])
 
 
 func _pick_font() -> void:
@@ -118,8 +137,35 @@ func _pick_tpl_font() -> void:
 	_open_dialog("tool_tpl_font", ["*.tpl ; RE4 texture palette cut into a bitmap font"])
 
 
+## A stream bank is an index and a body: `bio4str.hed` holds the header of every stream and
+## `bio4bgm.sbb` the samples, so this entry takes the folder that keeps them side by side.
+func _pick_soundbank() -> void:
+	_open_dialog("tool_soundbank", [])
+
+
+## `doorse.hed` lists the blocks of `doorse.dat` and the door ids a room's `"DSE"` chunk
+## names; the sound sits in those blocks without a CAPDSP header, so it has its own reader.
+func _pick_doors() -> void:
+	_open_dialog("tool_doors", [])
+
+
+## `bio4midi` holds the samples the sequencer plays: `WTSAMPLE` records and `WTADPCM`
+## coefficient sets, picked by `smp->adpcmIndex`. Neither table carries a stream header.
+func _pick_midi() -> void:
+	_open_dialog("tool_midi", [])
+
+
+## A screen `.snd` is one `cab6be20` block: a run of 16-byte records, then the coefficient
+## sets, then the samples; the interface set lives in the `ss` tree next to the screen art.
+func _pick_screens() -> void:
+	_open_dialog("tool_screens", [])
+
+
 func _open_dialog(mode: String, filters: PackedStringArray) -> void:
 	_mode = mode
+	# the interface set is picked as a folder, everything else as a file: the mode has to be set
+	# before the dialog opens, and reset after, or the next import asks for a directory
+	_dlg.file_mode = FileDialog.FILE_MODE_OPEN_DIR if mode in ["tool_ss", "tool_soundbank", "tool_doors", "tool_midi", "tool_screens"] else FileDialog.FILE_MODE_OPEN_FILE
 	_dlg.filters = filters
 	_dlg.popup_centered_ratio(0.6)
 
@@ -152,6 +198,12 @@ func _run_tool(kind: String) -> void:
 			out_dir = "%s/%s_tex" % [OUT_DIR, _path.get_file().get_basename()]
 			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
 			res = EXP.export_tpls(_path, out_dir)
+		"ss":
+			# every archive of the folder, each into its own subfolder; the count comes back so the
+			# run reports what it found instead of leaving 600 files silent
+			out_dir = "%s/ss_tex" % OUT_DIR
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+			res = EXP.export_dir(_path, out_dir)
 		"font":
 			out_dir = "res://fonts/re4"
 			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
@@ -167,6 +219,29 @@ func _run_tool(kind: String) -> void:
 			out_dir = "res://fonts/re4"
 			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
 			res = EXP.export_bitmap_font(_path, out_dir, 8, 16, 0x20)
+		"soundbank":
+			# the index and the body are one unit: every .hed table goes with the bank whose size
+			# holds all of its ARAM addresses, so the folder decides the pairing
+			out_dir = "res://audio/re4/bgm"
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+			res = SND.import_pair_folder(_path, out_dir)
+		"doors":
+			# a block chain, not a bank: the header of each block names its own entry table
+			out_dir = "res://audio/re4/door"
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+			res = load("res://re4/Re4Door.gd").import_folder(_path, out_dir)
+		"midi":
+			# the sequencer's own samples: a 16-byte WTSAMPLE per record, a 46-byte WTADPCM
+			# per coefficient set, and the entry names which set it uses
+			out_dir = "res://audio/re4/midi"
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+			res = load("res://re4/Re4Midi.gd").import_folder(_path, out_dir)
+		"screens":
+			# the interface sounds of the `ss` tree: one block per file, no CAPDSP header and no
+			# `.hed` index, so the record table is found by the sample rate it starts with
+			out_dir = "res://audio/re4/ui"
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+			res = load("res://re4/Re4Screen.gd").import_folder(_path, out_dir)
 		_:
 			return
 	if not bool(res.get("ok", false)):
@@ -177,9 +252,25 @@ func _run_tool(kind: String) -> void:
 			print("RE4: %s -> %d stream(s), %.2f s in total, %d Hz %s -> %s" % [
 				_path.get_file(), int(res["streams"]), float(res["seconds"]), int(res["rate"]),
 				"stereo" if bool(res["stereo"]) else "mono", out_dir])
+		"soundbank":
+			print("RE4: %s -> %d stream(s), %.2f s in total, %d Hz -> %s [%s]" % [
+				_path.get_file(), int(res["streams"]), float(res["seconds"]), int(res["rate"]),
+				out_dir, ", ".join(PackedStringArray(res["banks"]))])
+		"doors":
+			print("RE4: %s -> %d door sound(s), %.2f s in total, %d Hz -> %s [ids %s]" % [
+				_path.get_file(), int(res["streams"]), float(res["seconds"]), int(res["rate"]),
+				out_dir, ", ".join(PackedStringArray(res["ids"]))])
+		"midi":
+			print("RE4: %s -> %d sample(s) in %d bank(s), %.2f s in total, %d Hz -> %s" % [
+				_path.get_file(), int(res["streams"]), int(res["banks"]),
+				float(res["seconds"]), int(res["rate"]), out_dir])
 		"textures":
 			print("RE4: %s -> %d TPL, %d image(s) in %s (%d entries)" % [_path.get_file(),
 				int(res["tpls"]), int(res["images"]), out_dir, int(res["entries"])])
+		"ss":
+			print("RE4: %s -> %d archive(s), %d TPL, %d image(s) in %s, %d file(s) without a TPL" % [
+				_path.get_file(), int(res["archives"]), int(res["tpls"]), int(res["images"]),
+				out_dir, int(res["skipped"])])
 		"font":
 			var atlas: Vector2i = res["atlas"]
 			print("RE4: %s -> %d glyph(s), atlas %dx%d, advance %d..%d -> %s" % [

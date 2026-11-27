@@ -37,6 +37,7 @@ func _run() -> void:
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		@warning_ignore("integer_division")
 		var tris := int(idx.size() / 3)
 		if tris <= 0:
 			continue

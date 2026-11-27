@@ -50,7 +50,7 @@ func _sky(world: Node3D) -> void:
 ## The whole animation is authored at the console fov, and the game narrows it by 0.752 when it
 ## plays back on a 4:3 screen. Scaling the camera after a seek works for stills but not for
 ## playback: the fov track overwrites it on the next frame, so the keys are scaled once here.
-func _bake_fov(ap: AnimationPlayer, anim_name: String, cam: Camera3D) -> int:
+func _bake_fov(ap: AnimationPlayer, anim_name: String, _cam: Camera3D) -> int:
 	var anim: Animation = ap.get_animation(anim_name)
 	if anim == null:
 		return 0

@@ -75,8 +75,10 @@ func _go() -> void:
 				var c := img.get_pixel(x, y)
 				var v := (c.r + c.g + c.b) / 3.0
 				sum += v
+				@warning_ignore("integer_division")
 				if y > h / 4 and y < h * 3 / 4:
 					mid += v
+		@warning_ignore("integer_division")
 		var n := float((w + 2) / 3) * float((h + 2) / 3)
 		print("F t=%.2f mean=%.1f" % [t, sum / n * 255.0])
 	quit()

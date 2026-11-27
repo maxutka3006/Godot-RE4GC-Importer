@@ -13,10 +13,11 @@ func _initialize() -> void:
 		var heads: Array = m.get("heads", [])
 		for i in m.parts.size():
 			var p: Dictionary = m.parts[i]
-			var vids: PackedInt32Array = p.get("vids", PackedInt32Array())
+			var _vids: PackedInt32Array = p.get("vids", PackedInt32Array())
 			var bn: PackedInt32Array = p.get("bones", PackedInt32Array())
 			var uniq := {}
 			for k in bn:
+				@warning_ignore("integer_division")
 				uniq[int(k / 4)] = true
 			var h: String = "nohead"
 			if i < heads.size():

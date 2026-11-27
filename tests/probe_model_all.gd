@@ -41,6 +41,7 @@ func _initialize() -> void:
 		for k in root.get_children():
 			if k is MeshInstance3D and (k as MeshInstance3D).mesh != null:
 				meshes += 1
+				@warning_ignore("integer_division")
 				tris += (k as MeshInstance3D).mesh.get_faces().size() / 3
 				if (k as MeshInstance3D).mesh.get_surface_count() > 0:
 					var mat = (k as MeshInstance3D).mesh.surface_get_material(0)

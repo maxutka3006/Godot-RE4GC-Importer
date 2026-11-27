@@ -1,24 +1,15 @@
 extends SceneTree
-## Cuts and models of the r120 events.
+## What r120.das carries, chunk by chunk, and how its SMD placement list is shaped:
+## the room is one container, so the terrain question is which chunk holds the ground
+## and how many records point at it.
+const P = preload("res://re4/RE4BinaryParser.gd")
 
-const EV = preload("res://re4/EvdImporter.gd")
+const PATH := "/home/user/workspace/re4data/St1/r120.das"
 
 func _initialize() -> void:
-	var ev = EV.new()
-	for p in ["/home/user/workspace/re4data/Evd/r120s00.evd", "/home/user/workspace/re4data/Evd/r120s01.evd"]:
-		var c: Dictionary = ev.read_cuts(p)
-		print("R ", p.get_file(), " ok=", c.get("ok", false), " err=", c.get("error", ""))
-		var acc := 0.0
-		for i in c.get("cuts", []).size():
-			var cu: Dictionary = c.cuts[i]
-			var fr := int(cu.get("frames", 0))
-			print("R   cut %02d %-6s %-24s frames=%4d start=%7.3f dur=%6.3f" % [i, String(cu.get("kind", "")),
-					String(cu.get("name", "")), fr, acc, float(fr) / 30.0])
-			acc += float(fr) / 30.0
-		print("R   total %.3f s cuts=%d" % [acc, c.get("cuts", []).size()])
-		var m: Dictionary = ev.read_models(p)
-		var names: Array = []
-		for mm in m.get("models", []):
-			names.append(String(mm.name))
-		print("R   models(", m.get("models", []).size(), "): ", ", ".join(names))
+	var d: Dictionary = P.open_container(PATH)
+	print("C ok=%s kind=%s entries=%d" % [d.get("ok"), d.get("kind"), d.get("entries", []).size()])
+	for it in d.get("entries", []):
+		print("C  " + str(it.get("tag", "")) + " size=" + str(int(it.get("size", 0)))
+				+ " at=" + str(int(it.get("off", 0))))
 	quit()

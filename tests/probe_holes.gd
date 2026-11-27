@@ -86,6 +86,7 @@ func _go() -> void:
 					order[i] = i
 			else:
 				order = idx
+			@warning_ignore("integer_division")
 			var n := order.size() / 3
 			for t in n:
 				var i0 := order[t * 3]
@@ -154,6 +155,7 @@ func _go() -> void:
 			continue
 		outside[i] = 1
 		var x := i % w
+		@warning_ignore("integer_division")
 		var y := i / w
 		if x > 0:
 			stack.append(i - 1)
@@ -183,6 +185,7 @@ func _go() -> void:
 			var j: int = q.pop_back()
 			cells.append(j)
 			var jx := j % w
+			@warning_ignore("integer_division")
 			var jy := j / w
 			var wx := lo.x + (jx + 0.5) * CELL
 			var wz := lo.y + (jy + 0.5) * CELL

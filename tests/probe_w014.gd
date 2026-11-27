@@ -60,6 +60,7 @@ func _go() -> void:
 				alb = str(sm.albedo_color)
 				shade = str(sm.shading_mode)
 				alph = str(sm.transparency)
+			@warning_ignore("integer_division")
 			print("W s=%d tris=%d y=%.2f..%.2f x=%.2f..%.2f z=%.2f..%.2f mat=%s tex=%s alb=%s shade=%s alpha=%s" % [
 					si, vs.size() / 3, mn.y, mx.y, mn.x, mx.x, mn.z, mx.z,
 					"null" if sm == null else "std", tex, alb, shade, alph])

@@ -23,6 +23,7 @@ func _initialize() -> void:
 			hi = hi.max(p)
 		var tris := 0
 		for pt in m.parts:
+			@warning_ignore("integer_division")
 			tris += (pt.get("indices", []) as Array).size() / 3
 		print("%2d: parts=%-3d vtx=%-5d tris=%-5d tex=%d size=%s" % [idx, m.parts.size(),
 				int(m.n_vtx), tris, int(m.n_tex), str((hi - lo).snapped(Vector3.ONE * 0.01))])

@@ -36,6 +36,7 @@ func _initialize() -> void:
 						uniq[int(b)] = true
 			var keys: Array = uniq.keys()
 			keys.sort()
+			@warning_ignore("integer_division")
 			print("  p%d v=%d tris=%d y %.2f..%.2f bones=%s" % [pi, vids.size(), idx.size() / 3,
 				lo.y, hi.y, str(keys.slice(0, 12))])
 	quit(0)

@@ -47,6 +47,7 @@ func _run() -> void:
 			continue
 		i += 1
 		var cr: int = i % 251 + 1
+		@warning_ignore("integer_division")
 		var cg: int = (i / 251) % 251
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

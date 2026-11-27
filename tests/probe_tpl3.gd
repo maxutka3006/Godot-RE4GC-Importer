@@ -10,7 +10,7 @@ const DAS := "res://../re4data/St1/r100.das"
 
 
 func _dump(d: PackedByteArray, off: int, n: int) -> void:
-	var line := ""
+	var _line := ""
 	for r in range(0, n, 16):
 		var hexs := ""
 		var asc := ""

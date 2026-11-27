@@ -42,7 +42,9 @@ func _initialize() -> void:
 					var w: int = img.get_width()
 					var h: int = img.get_height()
 					var k := 0
+					@warning_ignore("integer_division")
 					for yy in range(0, h, maxi(1, h / 8)):
+						@warning_ignore("integer_division")
 						for xx in range(0, w, maxi(1, w / 8)):
 							var col := img.get_pixel(xx, yy)
 							lum += 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b

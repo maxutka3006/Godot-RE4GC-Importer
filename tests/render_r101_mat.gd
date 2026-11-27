@@ -79,7 +79,7 @@ func _all(n: Node) -> Array:
 	return out
 
 
-func _lights(root: Node3D) -> void:
+func _lights(_root: Node3D) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42.0, -58.0, 0.0)
 	sun.light_energy = 1.1

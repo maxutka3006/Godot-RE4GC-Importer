@@ -40,8 +40,9 @@ func _scan(path: String) -> void:
 		var th: int = base + P.be_u32(data, d)
 		var h: int = P.be_u16(data, th)
 		var w: int = P.be_u16(data, th + 2)
-		var fmt: int = P.be_u32(data, th + 4)
+		var _fmt: int = P.be_u32(data, th + 4)
 		var dofs: int = base + P.be_u32(data, th + 8)
+		@warning_ignore("integer_division")
 		var sz: int = w * h / 2
 		if dofs + 8 > data.size() or sz < 16:
 			continue
@@ -51,6 +52,7 @@ func _scan(path: String) -> void:
 			# confirm it repeats through the whole body
 			var same := true
 			var k := 0
+			@warning_ignore("integer_division")
 			while k < sz / 4:
 				if P.be_u32(data, dofs + k * 4) != (1 if k % 2 == 0 else 0):
 					same = false
