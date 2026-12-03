@@ -508,8 +508,12 @@ person — and assume the other side has a file open that you do not.
   this repository and must not be redistributed with it.
 - [Andiweli/CubeEvil4-Android](https://github.com/Andiweli/CubeEvil4-Android), a native Android port
   of the same prototype, was consulted for behavioural questions (how the console streams and
-  frames things). Its LICENSE file is CC0 1.0 with the same scope note that excludes the
-  reconstructed game code.
+  frames things). Since version 1.0.0 its licence is split: `port/` — the port's own renderer,
+  runtime, tools, patches and documentation — is **GPL-3.0-or-later** with an additional
+  permission to combine it with the game code, while the upstream tools, `config/` and `docs/`
+  outside `port/` stay **CC0 1.0**, and releases up to 0.99.18-rc stay CC0 as published. Nothing
+  from `port/` is copied into this repository: it was read for behaviour, and behaviour is not
+  licensed.
 
 If you publish a fork: keep the game data out of it, keep this notice, and make clear that the
 importer is an independent tool that reads files you own.

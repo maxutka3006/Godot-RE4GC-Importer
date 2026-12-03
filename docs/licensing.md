@@ -54,8 +54,21 @@ game data, not as part of your project.
 ## CubeEvil4-Android
 
 [Andiweli/CubeEvil4-Android](https://github.com/Andiweli/CubeEvil4-Android) — a native Android port of
-the same prototype — was consulted for runtime behaviour (streaming, framing). Its `LICENSE` file is
-CC0 1.0 with the same kind of scope note, excluding the reconstructed game, SDK and middleware code.
+the same prototype — was consulted for runtime behaviour (streaming, framing).
+
+Its licence is not one document since version 1.0.0. The repository's root `LICENSE` keeps the
+upstream decompilation's own tools, `configure.py`, `config/` and `docs/` under **CC0 1.0**, and
+`port/LICENSE` puts everything written for the port — `port/android-decomp/`, the renderer, the
+runtime, the patches, the build and check tools, and `port/docs/` — under **GPL-3.0-or-later**,
+plus a section 7 permission that lets that code be combined with the reconstructed game and SDK
+without pulling them into the GPL. Releases up to `0.99.18-rc` were published under CC0 1.0 and
+stay that way for those copies; the switch does not retract rights already granted for them.
+
+What that means here: nothing under `port/` may be copied into this CC0 project — a GPL file
+cannot be relicensed as CC0, so a transcription would make the dedication of that file void. This
+importer reimplements the console's layouts from the reconstructed headers and from the upstream
+decompilation's CC0 tools; the port was read as a second opinion on behaviour, which is not
+licensed. Keep it that way in contributions: describe the behaviour, write the code here.
 
 ## Publishing a fork
 
